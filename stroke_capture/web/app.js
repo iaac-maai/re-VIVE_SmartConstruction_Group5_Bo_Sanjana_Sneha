@@ -101,6 +101,7 @@ class PenPlayer {
     $("[data-a=air]", host).onchange = e => { const p = this.progress(); this.fastAir = e.target.checked; this.buildClock(); this.seekPlay(p * this.T); };
     this.range.oninput = () => { this.pause(); this.seekPlay(this.range.value / 1000 * this.T); };
     this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(this.cv);
+    if (!window.Pen3D) { this.onPen3d = () => this.layout(); window.addEventListener("pen3d", this.onPen3d, { once: true }); }
     this.buildClock(); this.layout(); this.seekPlay(0);
     if (opts.autoplay) this.play();
   }
@@ -113,7 +114,7 @@ class PenPlayer {
     }
     this.T = I.length ? this.w[I.length - 1] : 0;
   }
-  penLen() { return Math.min(110, this.m.pen_length_mm || 110); }
+  penLen() { return window.Pen3D ? window.Pen3D.length : Math.min(110, this.m.pen_length_mm || 110); }
   progress() { return this.T ? this.pt / this.T : 0; }
   layout() {
     const [ctx, W, H] = hidpi(this.cv); this.ctx = ctx; this.W = W; this.H = H;
@@ -150,7 +151,8 @@ class PenPlayer {
     const f = b === a ? 0 : Math.max(0, Math.min(1, (pt - w[j]) / ((w[j + 1] - w[j]) || 1)));
     const L = (arr) => arr[a] + (arr[b] - arr[a]) * f;
     const dt = M.t[b] - M.t[a], v = dt > 0 ? Math.hypot(M.x[b] - M.x[a], M.y[b] - M.y[a]) / dt : 0;
-    return { j, x: L(M.x), y: L(M.y), z: L(M.z), ax: L(M.ax), ay: L(M.ay), az: L(M.az), k: M.k[a], v, t: L(M.t) };
+    const r = M.rx ? [L(M.rx), L(M.ry), L(M.rz)] : null;
+    return { j, x: L(M.x), y: L(M.y), z: L(M.z), ax: L(M.ax), ay: L(M.ay), az: L(M.az), r, k: M.k[a], v, t: L(M.t) };
   }
   drawFrame() {
     const ctx = this.ctx, T = this.Tf, W = this.W, H = this.H, M = this.m; if (!ctx) return;
@@ -181,6 +183,7 @@ class PenPlayer {
     this.range.value = Math.round(this.progress() * 1000);
   }
   drawPen(s) {
+    if (window.Pen3D) return this.drawPen3D(s);
     const ctx = this.ctx, T = this.Tf, hk = this.hk(), L = this.penLen();
     const z = this.lift(s.z), tx = T.X(s.x), ty = T.Y(s.y) - z * hk;
     const topX = s.x + s.ax * L, topY = s.y + s.ay * L, topZ = z + Math.max(0, s.az) * L;
@@ -206,6 +209,19 @@ class PenPlayer {
     if (contact) { ctx.strokeStyle = this.o.focus == null ? strokeColor(s.k) : css("--accent"); ctx.lineWidth = 1.5; ctx.globalAlpha = 0.5;
       ctx.beginPath(); ctx.arc(tx, ty, 9, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   }
+  drawPen3D(s) {             // the Rhino pen model, technical display style (pen3d.js)
+    const ctx = this.ctx, T = this.Tf, hk = this.hk(), L = this.penLen(), contact = s.k >= 0;
+    const an = Math.hypot(s.ax, s.ay, s.az) || 1, a = [s.ax / an, s.ay / an, s.az / an];
+    const z = this.lift(s.z), tx = T.X(s.x), ty = T.Y(s.y) - z * hk;
+    ctx.strokeStyle = css("--shadow"); ctx.lineCap = "round"; ctx.lineWidth = Math.max(6, 22 * T.sc);
+    ctx.beginPath(); ctx.moveTo(T.X(s.x), T.Y(s.y)); ctx.lineTo(T.X(s.x + a[0] * L), T.Y(s.y + a[1] * L)); ctx.stroke();
+    if (s.z > 1) { ctx.setLineDash([3, 4]); ctx.lineWidth = 1; ctx.strokeStyle = css("--muted");
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(T.X(s.x), T.Y(s.y)); ctx.stroke(); ctx.setLineDash([]);
+      dot(ctx, T.X(s.x), T.Y(s.y), 2.2, css("--muted")); }
+    if (contact) { ctx.strokeStyle = this.o.focus == null ? strokeColor(s.k) : css("--accent"); ctx.lineWidth = 1.5; ctx.globalAlpha = 0.6;
+      ctx.beginPath(); ctx.arc(tx, ty, 10, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+    window.Pen3D.draw(ctx, this.W, this.H, T, hk, { x: s.x, y: s.y, z, a, r: s.r });
+  }
   seekPlay(pt) { this.pt = Math.max(0, Math.min(this.T, pt)); this.drawFrame(); }
   play() {
     if (this.pt >= this.T) this.seekPlay(0);
@@ -221,7 +237,7 @@ class PenPlayer {
   }
   pause() { this.playing = false; this.btn.textContent = "Play"; cancelAnimationFrame(this.raf); }
   jumpToTime(realT) { const I = this.idx; let j = 0; while (j < I.length - 1 && this.m.t[I[j]] < realT) j++; this.seekPlay(this.w[j]); }
-  destroy() { this.pause(); this.ro.disconnect(); }
+  destroy() { this.pause(); this.ro.disconnect(); if (this.onPen3d) window.removeEventListener("pen3d", this.onPen3d); }
 }
 
 /* ---------- small charts ---------- */

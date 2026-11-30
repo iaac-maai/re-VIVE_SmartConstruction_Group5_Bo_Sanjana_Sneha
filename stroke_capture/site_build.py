@@ -7,7 +7,8 @@ Output:
   site/index.html, app.js, style.css       copied from web/
   site/data/index.json                     sessions + stroke summaries
   site/data/motion/<session>.json          pen motion for the animations (tip position,
-                                           height above the board, pen axis, stroke id)
+                                           height above the board, pen axis + roll, stroke id)
+  site/pen_model.json                      the Vive pen mesh (export_pen_model.py, from Rhino)
   site/data/training.json                  training runs + reconstructions (see README)
   site/data/training/...                   images referenced by training.json
 The GitHub Actions workflow .github/workflows/pages.yml runs this on every push.
@@ -48,7 +49,7 @@ def session_motion(folder, rate_hz):
     tip_len = math.sqrt(sum(v * v for v in tip))
     _, samples = read_raw(os.path.join(folder, "raw.jsonl.gz"))
     windows = [(s["entry"]["t"], s["exit"]["t"], s["id"]) for s in sj["strokes"]]
-    cols = {k: [] for k in ("t", "x", "y", "z", "ax", "ay", "az", "k")}
+    cols = {k: [] for k in ("t", "x", "y", "z", "ax", "ay", "az", "rx", "ry", "rz", "k")}
     last_t, w = -1e9, 0
     for s in samples:
         if not s.get("valid", True) or s["t"] - last_t < 1.0 / rate_hz:
@@ -61,6 +62,7 @@ def session_motion(folder, rate_hz):
         else:
             a = [R[r][2] for r in range(3)]
         ax, ay, az = (sum(a[i] * v[i] for i in range(3)) for v in (board.x, board.y, board.n))
+        rx, ry, rz = (sum(R[i][0] * v[i] for i in range(3)) for v in (board.x, board.y, board.n))  # tracker x axis (pen roll)
         while w < len(windows) and windows[w][1] < s["t"]:
             w += 1
         k = windows[w][2] if w < len(windows) and windows[w][0] <= s["t"] <= windows[w][1] else -1
@@ -71,6 +73,9 @@ def session_motion(folder, rate_hz):
         cols["ax"].append(round(ax, 3))
         cols["ay"].append(round(ay, 3))
         cols["az"].append(round(az, 3))
+        cols["rx"].append(round(rx, 2))
+        cols["ry"].append(round(ry, 2))
+        cols["rz"].append(round(rz, 2))
         cols["k"].append(k)
     cols["pen_length_mm"] = round(tip_len + 30, 1) if tip_len > 1 else 150.0
     cols["d_on"] = (sj.get("detection") or {}).get("d_on", 2.0)
