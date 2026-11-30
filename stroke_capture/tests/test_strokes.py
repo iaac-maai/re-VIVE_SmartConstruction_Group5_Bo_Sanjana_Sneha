@@ -108,6 +108,30 @@ def test_read_raw_skips_partial_line():
     assert header and len(samples) == 1
 
 
+def test_board_side_from_tracker_overrides_wrong_above_point():
+    import numpy as np
+    corners = [[0, 0, 0], [200, 0, 0], [200, 150, 0], [0, 150, 0]]
+    tracker = [[c[0], c[1], 135.0] for c in corners]       # tracker body above the board
+    wrong_above = [100, 75, -50]                            # 'held off' point on the wrong side
+    b = Board.from_points(corners, wrong_above, tracker)
+    assert b.to_local([100, 75, 30])[2] > 0                 # air side is +z
+    assert np.allclose(np.cross(b.x, b.y), b.n)             # right-handed
+    f = b.flipped()
+    assert f.to_local([100, 75, 30])[2] < 0 and np.allclose(np.cross(f.x, f.y), f.n)
+
+
+def test_touches_outside_board_are_ignored():
+    def sweep(x0, x1, y, t0):
+        return [{"t": t0 + i / 90, "p": [x0 + (x1 - x0) * i / 89, y, 0.0 if 10 <= i < 80 else 20.0],
+                 "valid": True} for i in range(90)]
+    samples = sweep(20, 180, 50, 0.0) + sweep(20, 180, -300, 2.0)   # 2nd is far off the board
+    extent = [0, 200, 0, 150]
+    strokes, _ = detect_strokes(samples, Params(), extent=extent)
+    assert len(strokes) == 1
+    strokes, _ = detect_strokes(samples, Params(board_margin=-1), extent=extent)
+    assert len(strokes) == 2
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

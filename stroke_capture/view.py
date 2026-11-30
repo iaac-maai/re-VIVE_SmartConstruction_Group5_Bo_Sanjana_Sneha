@@ -11,7 +11,6 @@ Writes <session>/strokes.png:
 """
 import argparse
 import json
-import math
 import os
 import sys
 
@@ -21,6 +20,24 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from board import Board  # noqa: E402
 from process import read_raw  # noqa: E402
+
+
+def hull(pts):
+    """Convex hull (monotone chain) so any touch order gives a clean outline."""
+    pts = sorted(map(tuple, pts))
+    if len(pts) < 3:
+        return pts
+    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, hi = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0:
+            lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(hi) >= 2 and cross(hi[-2], hi[-1], p) <= 0:
+            hi.pop()
+        hi.append(p)
+    return lo[:-1] + hi[:-1]
 
 
 def main():
@@ -34,10 +51,8 @@ def main():
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(15, 6.5), gridspec_kw={"width_ratios": [1, 1.4]})
     bd = (sj.get("session") or {}).get("board") or {}
     if bd.get("touched_points"):
-        b = Board(bd["origin"], bd["xaxis"], bd["yaxis"], bd["normal"])
-        c = [b.to_local(p)[:2] for p in bd["touched_points"]]
-        cx, cy = sum(p[0] for p in c) / len(c), sum(p[1] for p in c) / len(c)
-        c.sort(key=lambda p: math.atan2(p[1] - cy, p[0] - cx))  # any touch order -> outline
+        b = Board.from_dict(bd)
+        c = hull([b.to_local(p)[:2] for p in bd["touched_points"]])
         ax.fill([p[0] for p in c], [p[1] for p in c], color="0.92", zorder=0, label="board (touched pts)")
     cmap = plt.get_cmap("tab10")
     for s in strokes:
@@ -57,8 +72,8 @@ def main():
     raw = os.path.join(a.session, "raw.jsonl")
     if os.path.exists(raw):
         header, samples = read_raw(raw)
-        bd = header["board"]
-        b = Board(bd["origin"], bd["xaxis"], bd["yaxis"], bd["normal"])
+        # use the board strokes.json was made with (may be flipped / overridden)
+        b = Board.from_dict((sj.get("session") or {}).get("board") or header["board"])
         v = [s for s in samples if s.get("valid", True)]
         ax2.plot([s["t"] for s in v], [b.to_local(s["p"])[2] for s in v], color="0.3", lw=0.8)
     for s in strokes:

@@ -21,12 +21,15 @@ def add_detection_args(ap):
     ap.add_argument("--min-duration", type=float, default=d.min_duration, help="s")
     ap.add_argument("--button", default=d.button, help="only draw while held, e.g. trigger")
     ap.add_argument("--simplify", type=float, default=d.simplify_tol, help="RDP tolerance (mm)")
+    ap.add_argument("--board-margin", type=float, default=d.board_margin,
+                    help="ignore touches further than this outside the board corners (mm, -1 = off)")
 
 
 def params_from_args(a):
     if a.d_off <= a.d_on:
         raise SystemExit("--d-off must be larger than --d-on")
-    return Params(a.d_on, a.d_off, a.max_gap, a.min_length, a.min_duration, a.button, a.simplify)
+    return Params(a.d_on, a.d_off, a.max_gap, a.min_length, a.min_duration, a.button, a.simplify,
+                  a.board_margin)
 
 
 def read_raw(path):
@@ -75,18 +78,19 @@ def main():
     ap.add_argument("raw")
     ap.add_argument("--board", default=None, help="override board.json")
     ap.add_argument("--layer", default=None)
+    ap.add_argument("--flip-normal", action="store_true",
+                    help="board 'up' side was wrong (tip depth hugely negative in the air): flip it")
     add_detection_args(ap)
     a = ap.parse_args()
     header, samples = read_raw(a.raw)
-    board = Board.load(a.board) if a.board else None
-    if board is None:
-        bd = header["board"]
-        board = Board(bd["origin"], bd["xaxis"], bd["yaxis"], bd["normal"])
-    else:
-        header["board"] = board.to_dict()
+    board = Board.load(a.board) if a.board else Board.from_dict(header["board"])
+    if a.flip_normal:
+        board = board.flipped()
+    header["board"] = board.to_dict()
     local = [dict(s, p=board.to_local(s["p"])) for s in samples]
     params = params_from_args(a)
-    strokes, rejected = detect_strokes(local, params, a.layer or header.get("layer", "EXISTING"))
+    strokes, rejected = detect_strokes(local, params, a.layer or header.get("layer", "EXISTING"),
+                                       board.extent)
     out = write_strokes(os.path.dirname(os.path.abspath(a.raw)), strokes, header, params, rejected)
     print(f"{len(samples)} samples -> {len(strokes)} strokes ({rejected} rejected) -> {out}")
     for s in strokes:

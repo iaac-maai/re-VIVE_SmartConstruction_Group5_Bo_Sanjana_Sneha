@@ -105,20 +105,24 @@ class ViveSource:
         except Exception:
             pass
         valid = bool(pose.bPoseIsValid) and pose.eTrackingResult == ov.TrackingResult_Running_OK
-        return {"p": [round(v, 3) for v in p], "q": mat_to_quat(R), "valid": valid, "btn": btn}
+        return {"p": [round(v, 3) for v in p], "q": mat_to_quat(R), "valid": valid, "btn": btn,
+                "o": [round(v, 3) for v in o]}
 
     def average(self, seconds=0.5, hz=90):
-        """Average tip position over a short window (for calibration touches)."""
-        pts = []
+        """Average tip and tracker-origin position over a short window.
+        Returns (tip, n_samples, tracker_origin)."""
+        pts, org = [], []
         end = time.perf_counter() + seconds
         while time.perf_counter() < end:
             s = self.read()
             if s["valid"]:
                 pts.append(s["p"])
+                org.append(s["o"])
             time.sleep(1.0 / hz)
         if not pts:
             raise RuntimeError("Tracker not tracked during the measurement.")
-        return [sum(c) / len(pts) for c in zip(*pts)], len(pts)
+        mean = lambda a: [sum(c) / len(a) for c in zip(*a)]
+        return mean(pts), len(pts), mean(org)
 
     def close(self):
         self.ov.shutdown()

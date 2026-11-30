@@ -49,7 +49,7 @@ def main():
               "device": src.device, "serial": src.serial, "tip_offset_mm": a.tip,
               "units": "mm", "frame": "steamvr_standing", "hz_target": a.hz,
               "layer": a.layer, "label": a.label, "board": board.to_dict()}
-    det = StrokeDetector(params, a.layer)
+    det = StrokeDetector(params, a.layer, board.extent)
     strokes = []
     period = 1.0 / a.hz
     t0 = time.perf_counter()

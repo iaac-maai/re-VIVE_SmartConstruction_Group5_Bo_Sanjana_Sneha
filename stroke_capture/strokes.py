@@ -22,6 +22,7 @@ class Params:
     min_duration: float = 0.08  # s
     button: str = ""          # optional: only record while this button is held ("trigger")
     simplify_tol: float = 0.5   # mm, RDP tolerance for points_mm
+    board_margin: float = 15.0  # mm around the calibrated corners; touches outside are ignored (<0 = off)
 
 
 def _lerp(a, b, f):
@@ -57,9 +58,10 @@ def rdp(points, tol):
 class StrokeDetector:
     """Feed samples {t, p:[x,y,depth] in board mm, q, valid, btn}."""
 
-    def __init__(self, params=None, layer="EXISTING"):
+    def __init__(self, params=None, layer="EXISTING", extent=None):
         self.P = params or Params()
         self.layer = layer
+        self.extent = extent if (extent and self.P.board_margin >= 0) else None
         self.next_id = 0
         self.prev = None          # last valid sample
         self.cur = None           # samples of the stroke in progress
@@ -70,6 +72,13 @@ class StrokeDetector:
     @property
     def in_stroke(self):
         return self.cur is not None
+
+    def _inside(self, p):
+        if self.extent is None:
+            return True
+        m = self.P.board_margin
+        x0, x1, y0, y1 = self.extent
+        return x0 - m <= p[0] <= x1 + m and y0 - m <= p[1] <= y1 + m
 
     def _gate(self, s):
         return not self.P.button or bool(s.get("btn", {}).get(self.P.button))
@@ -84,14 +93,17 @@ class StrokeDetector:
             self.prev = None
         z = s["p"][2]
         prev = self.prev
+        inside = self._inside(s["p"])
         if self.cur is None:
-            if z < self.P.d_on and self._gate(s):
+            if z < self.P.d_on and self._gate(s) and inside:
                 if prev is not None and prev["p"][2] >= self.P.d_on:
                     self.entry = _crossing(prev, s, self.P.d_on)
                 else:
                     self.entry = {"t": round(s["t"], 4), "p": [round(v, 3) for v in s["p"]]}
                 self.cur = [s]
                 self.exit_cand = None
+        elif not inside:
+            done = self._finish(prev)       # slid off the board: end at last sample on it
         else:
             self.cur.append(s)
             if prev["p"][2] < self.P.d_on <= z:
@@ -153,8 +165,8 @@ class StrokeDetector:
         }
 
 
-def detect_strokes(local_samples, params=None, layer="EXISTING"):
-    det = StrokeDetector(params, layer)
+def detect_strokes(local_samples, params=None, layer="EXISTING", extent=None):
+    det = StrokeDetector(params, layer, extent)
     strokes = []
     for s in local_samples:
         st = det.feed(s)

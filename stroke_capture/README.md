@@ -29,7 +29,11 @@ automatically. **Redo this whenever the tracker is re-mounted on the pen.**
 python calibrate_board.py --out board.json
 ```
 Touch corner 1 (origin), corner 2 (+X), then 1–2 more corners, `d`, then hold
-the pen ~5 cm off the board. Aim for plane RMS < 1 mm.
+the pen ~5 cm off the board. Aim for plane RMS < 1 mm. Which side is "up" is
+taken from where the tracker body is (always on the drawing side); the
+"hold off" point is only a cross-check. Touches more than 15 mm outside the
+touched corners are ignored (`--board-margin`), so parking the pen next to the
+board does not create strokes.
 
 ## 3. Record
 ```
@@ -50,12 +54,15 @@ python process.py sessions/<time>/raw.jsonl --d-on 3 --d-off 8
 
 ## 5. Check the output
 ```
-python view.py sessions/<time>
+python view.py sessions\20261130_155547
 ```
+(use the folder name `record.py` printed, e.g. `sessions\20261130_155547`)
 Writes and opens `strokes.png`: strokes on the board (o entry, x exit) and tip
 depth over time with the thresholds. Good data: depth sits near 0 while
 drawing (a few mm below at most), strokes stay inside the board outline.
-Depth far below 0 (tens of mm) = tip offset wrong -> redo step 1 and 2.
+Depth far below 0 (tens of mm) while drawing = tip offset wrong -> redo step 1 and 2.
+Depth hugely negative in the AIR and ~0 on the board = board side flipped
+(boards calibrated before the tracker-side fix): `python process.py <raw.jsonl> --flip-normal`.
 
 ## Detection rules (`strokes.py`)
 | param | default | meaning |

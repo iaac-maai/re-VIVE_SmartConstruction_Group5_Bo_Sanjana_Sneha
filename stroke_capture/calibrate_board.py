@@ -27,7 +27,7 @@ def main():
     a.tip = resolve_tip(a.tip)
     src = ViveSource(a.device, a.tip)
     print(f"Using device {src.device} ({src.serial})")
-    pts = []
+    pts, trk = [], []
     labels = ["origin corner (bottom-left)", "+X corner (bottom-right)"]
     try:
         while True:
@@ -36,15 +36,16 @@ def main():
             cmd = input(f"Touch {label} and press Enter{hint}: ").strip().lower()
             if cmd == "d" and len(pts) >= 3:
                 break
-            p, n = src.average()
+            p, n, o = src.average()
             pts.append(p)
+            trk.append(o)
             print(f"   recorded {[round(v, 1) for v in p]} mm ({n} samples)")
         input("Hold the pen ~5 cm OFF the board, on the drawing side, then Enter: ")
-        above, _ = src.average()
+        above, _, _ = src.average()
     finally:
         src.close()
 
-    b = Board.from_points(pts, above)
+    b = Board.from_points(pts, above, trk)
     b.save(a.out)
     print(f"Saved {a.out}: plane fit RMS {b.rms_mm:.2f} mm, size {b.size_mm} mm")
     print("Per-point distance from the fitted plane (mm):",
