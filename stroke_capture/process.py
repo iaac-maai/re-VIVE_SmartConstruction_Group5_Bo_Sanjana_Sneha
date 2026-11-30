@@ -35,7 +35,10 @@ def read_raw(path):
         for line in f:
             if not line.strip():
                 continue
-            r = json.loads(line)
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:
+                continue  # half-written last line (file still being recorded)
             if r.get("type") == "header":
                 header = r
             else:

@@ -32,6 +32,28 @@ def mat_to_quat(R):
     return [round(v, 6) for v in (w, x, y, z)]
 
 
+def quat_to_mat(q):
+    w, x, y, z = q
+    return [[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+            [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+            [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]]
+
+
+def resolve_tip(arg, path="tip.json"):
+    """--tip given -> use it; else tip.json from calibrate_tip.py; else 0 with a warning."""
+    import json
+    import os
+    if arg is not None:
+        return [float(v) for v in arg]
+    if os.path.exists(path):
+        d = json.load(open(path))
+        print(f"Using tip offset {d['tip_offset_mm']} mm from {path} (pivot RMS {d.get('rms_mm')} mm)")
+        return d["tip_offset_mm"]
+    print("WARNING: no tip.json and no --tip: recording the tracker origin, NOT the pen tip. "
+          "Run calibrate_tip.py first.")
+    return [0.0, 0.0, 0.0]
+
+
 class ViveSource:
     """Reads one tracker (or controller) and returns the pen-tip pose.
 

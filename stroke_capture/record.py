@@ -18,7 +18,7 @@ from datetime import datetime
 from board import Board
 from process import add_detection_args, params_from_args, write_strokes
 from strokes import StrokeDetector
-from vive import ViveSource
+from vive import ViveSource, resolve_tip
 
 
 def main():
@@ -27,7 +27,8 @@ def main():
     ap.add_argument("--out-dir", default="sessions")
     ap.add_argument("--hz", type=float, default=90.0)
     ap.add_argument("--device", type=int, default=None)
-    ap.add_argument("--tip", type=float, nargs=3, default=[0, 0, 0])
+    ap.add_argument("--tip", type=float, nargs=3, default=None,
+                    help="tip offset in tracker frame (mm); default: read tip.json")
     ap.add_argument("--layer", default="EXISTING", choices=["EXISTING", "INFERRED", "PROPOSED"])
     ap.add_argument("--label", default="", help="free text task label, e.g. 'cornice profile'")
     ap.add_argument("--seconds", type=float, default=0, help="stop after N seconds (0 = until Ctrl+C)")
@@ -36,6 +37,7 @@ def main():
 
     board = Board.load(a.board)
     params = params_from_args(a)
+    a.tip = resolve_tip(a.tip)
     src = ViveSource(a.device, a.tip)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     folder = os.path.join(a.out_dir, stamp)

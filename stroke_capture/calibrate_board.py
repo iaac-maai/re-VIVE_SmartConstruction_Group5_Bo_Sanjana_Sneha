@@ -13,17 +13,18 @@ Each touch is averaged over 0.5 s, so hold the pen still.
 import argparse
 
 from board import Board
-from vive import ViveSource
+from vive import ViveSource, resolve_tip
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="board.json")
     ap.add_argument("--device", type=int, default=None)
-    ap.add_argument("--tip", type=float, nargs=3, default=[0, 0, 0],
-                    help="tip offset in tracker frame (mm); 0 0 0 if already tip-calibrated")
+    ap.add_argument("--tip", type=float, nargs=3, default=None,
+                    help="tip offset in tracker frame (mm); default: read tip.json")
     a = ap.parse_args()
 
+    a.tip = resolve_tip(a.tip)
     src = ViveSource(a.device, a.tip)
     print(f"Using device {src.device} ({src.serial})")
     pts = []

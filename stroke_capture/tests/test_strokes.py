@@ -78,6 +78,36 @@ def test_tensor_roundtrip_matches_notebook():
     json.dumps(nb, allow_nan=False)
 
 
+def test_pivot_calibration_recovers_offset():
+    import numpy as np
+    from calibrate_tip import solve_pivot
+    from vive import mat_to_quat, quat_to_mat
+    rng = np.random.default_rng(0)
+    d_true = np.array([12.0, -35.0, 148.0])
+    c_true = np.array([300.0, -1750.0, -1900.0])
+    P, Rs = [], []
+    for _ in range(600):
+        ax = rng.normal(size=3); ax /= np.linalg.norm(ax)
+        ang = np.radians(rng.uniform(0, 40))
+        K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+        R = np.eye(3) + np.sin(ang) * K + (1 - np.cos(ang)) * K @ K
+        R = np.array(quat_to_mat(mat_to_quat(R.tolist())))   # through the same quat path as recording
+        P.append(c_true - R @ d_true + rng.normal(0, 0.4, 3))
+        Rs.append(R)
+    d, c, rms, _ = solve_pivot(np.array(P), np.array(Rs))
+    assert np.linalg.norm(d - d_true) < 1.0, d
+    assert np.linalg.norm(c - c_true) < 1.0 and rms < 1.0
+
+
+def test_read_raw_skips_partial_line():
+    from process import read_raw
+    path = os.path.join(tempfile.mkdtemp(), "raw.jsonl")
+    with open(path, "w") as f:
+        f.write('{"type": "header"}\n{"t": 0.0, "p": [0, 0, 0]}\n{"t": 0.01, "p": [0,')
+    header, samples = read_raw(path)
+    assert header and len(samples) == 1
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

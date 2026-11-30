@@ -14,15 +14,24 @@ pip install -r requirements.txt
 OpenVR is opened in **Background** mode, so this runs alongside the
 `tracker_udp.py` → Grasshopper stream and works despite SteamVR error 461.
 
-## 1. Calibrate the board (once per board placement)
+## 1. Calibrate the tip (once per pen/tracker mount)
+```
+python calibrate_tip.py
+```
+The tracker sees its own puck, not the pen tip. Put the tip in a small dent
+so it can't slide, press Enter, and rock/twist the pen around that point for
+15 s (30+ degrees each way). Writes `tip.json` (offset of the tip in the
+tracker frame). Aim for RMS < 1 mm. All other scripts read `tip.json`
+automatically. **Redo this whenever the tracker is re-mounted on the pen.**
+
+## 2. Calibrate the board (once per board placement, after step 1)
 ```
 python calibrate_board.py --out board.json
 ```
 Touch corner 1 (origin), corner 2 (+X), then 1–2 more corners, `d`, then hold
-the pen ~5 cm off the board. Aim for plane RMS < 1 mm. If the tracker origin is
-not exactly at the tip, pass `--tip dx dy dz` (mm, tracker frame) here and below.
+the pen ~5 cm off the board. Aim for plane RMS < 1 mm.
 
-## 2. Record
+## 3. Record
 ```
 python record.py --board board.json --label "cornice test" --layer EXISTING
 ```
@@ -34,10 +43,19 @@ stroke as it is detected. Ctrl+C stops and writes `sessions/<time>/`:
 | `raw.jsonl` | header line, then `{"t","p","q","valid","btn"}` per sample, SteamVR frame, mm, ~90 Hz |
 | `strokes.json` | detected strokes in board coordinates |
 
-## 3. Re-process with other thresholds (no re-recording)
+## 4. Re-process with other thresholds (no re-recording)
 ```
 python process.py sessions/<time>/raw.jsonl --d-on 3 --d-off 8
 ```
+
+## 5. Check the output
+```
+python view.py sessions/<time>
+```
+Writes and opens `strokes.png`: strokes on the board (o entry, x exit) and tip
+depth over time with the thresholds. Good data: depth sits near 0 while
+drawing (a few mm below at most), strokes stay inside the board outline.
+Depth far below 0 (tens of mm) = tip offset wrong -> redo step 1 and 2.
 
 ## Detection rules (`strokes.py`)
 | param | default | meaning |

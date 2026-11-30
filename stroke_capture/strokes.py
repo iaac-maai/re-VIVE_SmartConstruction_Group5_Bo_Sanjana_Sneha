@@ -89,7 +89,7 @@ class StrokeDetector:
                 if prev is not None and prev["p"][2] >= self.P.d_on:
                     self.entry = _crossing(prev, s, self.P.d_on)
                 else:
-                    self.entry = {"t": s["t"], "p": list(s["p"])}
+                    self.entry = {"t": round(s["t"], 4), "p": [round(v, 3) for v in s["p"]]}
                 self.cur = [s]
                 self.exit_cand = None
         else:
@@ -112,7 +112,7 @@ class StrokeDetector:
             k, exit_ = self.exit_cand
             samples = samples[:k]          # drop the lift-off tail above d_on
         else:
-            exit_ = {"t": last["t"], "p": list(last["p"])}
+            exit_ = {"t": round(last["t"], 4), "p": [round(v, 3) for v in last["p"]]}
         self.cur = self.entry = self.exit_cand = None
         stroke = self._build(samples, entry, exit_, gap)
         if stroke is None:
