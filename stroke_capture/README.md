@@ -100,6 +100,30 @@ Quality flags: `ok`; `short` (< 15 mm or < 0.2 s: taps, dots); `excluded`
 are exported by default (`--quality ok short` to include taps).
 Raw files are gzipped (~10x smaller) so thousands of strokes stay git-friendly.
 
+## 7. Website (GitHub Pages)
+`web/` is the source of a static site: overview, every stroke with an animated
+replay of the pen (position, height, tilt, pressure), each session replayed as
+a drawing including the moves through the air, and a Training section
+(dataset, runs, reconstructions: image -> strokes re-drawn by the pen -> robot).
+
+Preview locally: `python site_build.py --serve` -> http://127.0.0.1:8000
+
+Publishing: `.github/workflows/pages.yml` rebuilds the site on every push to
+`main` or `stroke-capture`. It goes live once a repo admin sets
+**Settings -> Pages -> Source: GitHub Actions** (and, while we are on the
+`stroke-capture` branch, adds it under **Settings -> Environments ->
+github-pages -> Deployment branches**). The URL will be
+https://iaac-maai.github.io/re-VIVE_SmartConstruction_Group5_Bo_Sanjana_Sneha/
+
+Training results appear automatically when these files exist:
+```
+data/training/runs/<run_id>/run.json        {"name","date","model","dataset","notes",
+                                             "metrics": {"epoch":[..],"train_loss":[..],"val_loss":[..]}}
+data/training/runs/<run_id>/recon/<name>.json {"title","image","robot_photo","extent":[x0,x1,y0,y1],
+                                             "strokes":[{"points":[[x,y,depth,t],..]}],"metrics":{..}}
+data/training/runs/<run_id>/recon/<name>.jpg  input photo (+ optional <name>_robot.jpg)
+```
+
 ## Detection rules (`strokes.py`)
 | param | default | meaning |
 |---|---|---|
