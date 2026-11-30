@@ -301,8 +301,42 @@ def cmd_stats(a, con=None):
         con.close()   # Windows: an open db file can't be replaced by git
 
 
+# ---------- csv ----------
+STROKE_COLS = ["stroke_id", "session_id", "stroke_idx", "label", "layer", "quality",
+               "length_mm", "duration_s", "mean_speed AS mean_speed_mm_s", "max_speed AS max_speed_mm_s",
+               "min_depth AS min_depth_mm", "mean_depth AS mean_depth_mm", "straightness",
+               "direction_deg", "entry_x", "entry_y", "exit_x", "exit_y",
+               "bbox_w AS bbox_w_mm", "bbox_h AS bbox_h_mm", "n_samples", "t_start AS t_start_s"]
+SESSION_COLS = ["s.session_id", "s.label", "s.layer", "s.start_iso", "ROUND(s.duration_s,2) AS duration_s",
+                "s.n_samples", "s.hz", "s.n_strokes",
+                "(SELECT COUNT(*) FROM strokes k WHERE k.session_id=s.session_id AND k.quality='ok') AS ok_strokes",
+                "(SELECT ROUND(COALESCE(SUM(length_mm),0),1) FROM strokes k WHERE k.session_id=s.session_id "
+                "AND k.quality='ok') AS ok_length_mm",
+                "s.status", "s.note", "s.tip_calibrated"]
+
+
+def cmd_csv(a=None):
+    """data/strokes.csv + data/sessions.csv: plain tables (no geometry blobs) for VS Code,
+    Excel and GitHub, which renders .csv files as tables."""
+    import csv
+    con = connect()
+    for name, sql in (
+            ("strokes.csv", f"SELECT {', '.join(STROKE_COLS)} FROM strokes ORDER BY session_id, stroke_idx"),
+            ("sessions.csv", f"SELECT {', '.join(SESSION_COLS)} FROM sessions s ORDER BY s.session_id")):
+        cur = con.execute(sql)
+        path = os.path.join(DATA, name)
+        with open(path, "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow([d[0] for d in cur.description])
+            for row in cur:
+                w.writerow(["" if v is None else (round(v, 3) if isinstance(v, float) else v) for v in row])
+        print(f"wrote {path}")
+    con.close()
+
+
 # ---------- viewer ----------
 def cmd_viewer(a):
+    cmd_csv()
     con = connect()
     sessions = []
     for r in con.execute("SELECT session_id,label,layer,start_iso,duration_s,n_strokes,status,note,"
@@ -399,6 +433,8 @@ def main():
     p.add_argument("--note", default="excluded by hand")
     p.add_argument("--include", action="store_true", help="undo: mark the session ok again")
     p.set_defaults(fn=cmd_exclude)
+    p = sub.add_parser("csv")
+    p.set_defaults(fn=cmd_csv)
     p = sub.add_parser("viewer")
     p.add_argument("--no-open", action="store_true")
     p.set_defaults(fn=cmd_viewer)
