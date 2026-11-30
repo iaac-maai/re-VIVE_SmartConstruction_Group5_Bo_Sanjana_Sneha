@@ -165,7 +165,7 @@ function renderGrid(list){
   const frag = document.createDocumentFragment();
   list.forEach(s => {
     const d = document.createElement("div"); d.className = "tile";
-    d.innerHTML = `<canvas></canvas><div class="cap"><span><span class="dot" style="background:var(--${s.q})"></span>#${s.uid}</span><span>${fmt(s.len,0)} mm · ${fmt(s.dur,2)} s</span></div>`;
+    d.innerHTML = `<canvas></canvas><div class="cap"><span><span class="dot" style="background:var(--${s.q})"></span>${s.s.slice(9)} #${s.i}</span><span>${fmt(s.len,0)} mm · ${fmt(s.dur,2)} s</span></div>`;
     d.onclick = () => openStroke(s);
     const cv = d.querySelector("canvas"); cv._s = s; io.observe(cv);
     frag.appendChild(d);
@@ -177,7 +177,7 @@ function renderGrid(list){
 const dlg = $("#dlg");
 function openStroke(s){
   const sess = sessById[s.s] || {};
-  $("#dlgTitle").textContent = `Stroke #${s.uid} · ${s.s} · stroke ${s.i}`;
+  $("#dlgTitle").textContent = `Stroke ${s.uid} · stroke ${s.i} of session ${s.s}`;
   dlg.showModal();
   const cv = $("#dlgCanvas"); cv.style.aspectRatio = "1"; const [ctx, W, H] = hidpi(cv);
   const ext = sess.extent, xs = s.pts.map(p => p[0]), ys = s.pts.map(p => p[1]);

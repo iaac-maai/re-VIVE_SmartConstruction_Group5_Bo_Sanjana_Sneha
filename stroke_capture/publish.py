@@ -34,18 +34,7 @@ def git(*args, check=True):
 def rebuild():
     sys.path.insert(0, HERE)
     import stroke_db
-    con = stroke_db.connect()
-    added = 0
-    roots = [os.path.join(HERE, "sessions"), stroke_db.SESS]
-    seen = set()
-    for root in roots:
-        if not os.path.isdir(root):
-            continue
-        for d in sorted(os.listdir(root)):
-            if d not in seen and os.path.isdir(os.path.join(root, d)):
-                seen.add(d)
-                added += stroke_db.add_session(con, os.path.join(root, d))
-    con.close()
+    stroke_db.rebuild_all()
     stroke_db.cmd_stats(SimpleNamespace())
     stroke_db.cmd_viewer(SimpleNamespace(no_open=True))
     try:
@@ -56,7 +45,10 @@ def rebuild():
 
 def commit():
     git("add", "stroke_capture/data")
-    if git("diff", "--cached", "--quiet", check=False).returncode == 0:
+    changed = git("diff", "--cached", "--name-only").stdout.split()
+    if not any("/data/sessions/" in p for p in changed):
+        git("reset", "-q")                              # only regenerated files differ
+        git("checkout", "--", *GENERATED, check=False)
         return False
     new = [l[2:].split("/")[3] for l in git("diff", "--cached", "--name-status").stdout.splitlines()
            if l.startswith("A") and "/data/sessions/" in l and l.endswith("strokes.png")]

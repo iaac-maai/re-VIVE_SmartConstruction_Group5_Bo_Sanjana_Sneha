@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE TABLE IF NOT EXISTS strokes (
   uid INTEGER PRIMARY KEY AUTOINCREMENT,
+  stroke_id TEXT UNIQUE,            -- stable id: <session_id>_<stroke_idx:03d>
   session_id TEXT REFERENCES sessions(session_id),
   stroke_idx INTEGER,               -- order within the session (drawing sequence)
   layer TEXT, label TEXT,
@@ -123,7 +124,7 @@ def stroke_row(sid, s, session_status):
         quality = "ok"
     full = [[p["t"], *p["p"], *(p.get("q") or [1, 0, 0, 0])] for p in smp]
     return dict(
-        session_id=sid, stroke_idx=s["id"], layer=s.get("layer"), label=None,
+        stroke_id=f"{sid}_{s['id']:03d}", session_id=sid, stroke_idx=s["id"], layer=s.get("layer"), label=None,
         t_start=s["entry"]["t"], duration_s=st["duration_s"],
         length_mm=length, chord_mm=round(chord, 2),
         straightness=round(chord / length, 3) if length else 0.0,
@@ -142,11 +143,34 @@ def stroke_row(sid, s, session_status):
 
 
 # ---------- ingest ----------
-def _gzip_in_place(path):
-    if os.path.exists(path):
-        with open(path, "rb") as fi, gzip.open(path + ".gz", "wb") as fo:
-            shutil.copyfileobj(fi, fo)
-        os.remove(path)
+def _gzip_bytes(data):
+    """Deterministic gzip (no name/mtime) so identical content gives identical
+    bytes on every machine -> no spurious git changes."""
+    import io
+    buf = io.BytesIO()
+    with gzip.GzipFile(filename="", mode="wb", fileobj=buf, mtime=0) as g:
+        g.write(data)
+    return buf.getvalue()
+
+
+def _store_gz(src_path, dest_gz):
+    """Write src (plain or .gz) to dest_gz, only if the content changed."""
+    data = gzip.open(src_path).read() if src_path.endswith(".gz") else open(src_path, "rb").read()
+    if os.path.exists(dest_gz) and os.path.abspath(src_path) != os.path.abspath(dest_gz):
+        if gzip.open(dest_gz).read() == data:
+            return
+    elif os.path.abspath(src_path) == os.path.abspath(dest_gz):
+        return
+    blob = _gzip_bytes(data)
+    with open(dest_gz, "wb") as f:
+        f.write(blob)
+
+
+def _pick(folder, name):
+    for f in (name, name + ".gz"):
+        if os.path.exists(os.path.join(folder, f)):
+            return os.path.join(folder, f)
+    return None
 
 
 def _load_json_any(path):
@@ -159,18 +183,28 @@ def add_session(con, folder, status=None, note=None):
     folder = os.path.abspath(folder.rstrip("\\/"))
     sid = os.path.basename(folder)
     dest = os.path.join(SESS, sid)
-    if os.path.normcase(folder) != os.path.normcase(dest):
-        os.makedirs(dest, exist_ok=True)
-        for f in ("raw.jsonl", "raw.jsonl.gz", "strokes.json", "strokes.json.gz", "strokes.png"):
-            if os.path.exists(os.path.join(folder, f)):
-                shutil.copy2(os.path.join(folder, f), os.path.join(dest, f))
-    if not (os.path.exists(os.path.join(dest, "strokes.json"))
-            or os.path.exists(os.path.join(dest, "strokes.json.gz"))):
+    os.makedirs(dest, exist_ok=True)
+    src_strokes = _pick(folder, "strokes.json")
+    if not src_strokes:
         print(f"  skip {sid}: no strokes.json (stop record.py with Ctrl+C, or run process.py)")
         return 0
-    sj = _load_json_any(os.path.join(dest, "strokes.json"))
-    _gzip_in_place(os.path.join(dest, "raw.jsonl"))
-    _gzip_in_place(os.path.join(dest, "strokes.json"))
+    for name in ("raw.jsonl", "strokes.json"):
+        src = _pick(folder, name)
+        if src:
+            _store_gz(src, os.path.join(dest, name + ".gz"))
+    same = os.path.normcase(folder) == os.path.normcase(dest)
+    for name in ("raw.jsonl", "strokes.json"):   # leftovers from older versions
+        if same and os.path.exists(os.path.join(dest, name)):
+            os.remove(os.path.join(dest, name))
+    png = os.path.join(folder, "strokes.png")
+    if not same and os.path.exists(png) and not os.path.exists(os.path.join(dest, "strokes.png")):
+        shutil.copy2(png, os.path.join(dest, "strokes.png"))   # first plot wins (avoid churn)
+    sj = json.load(gzip.open(os.path.join(dest, "strokes.json.gz"), "rt"))
+
+    st_path = os.path.join(dest, "status.json")
+    if status is not None:
+        json.dump({"status": status, "note": note}, open(st_path, "w"), indent=1)
+    saved = json.load(open(st_path)) if os.path.exists(st_path) else {}
 
     meta = sj.get("session") or {}
     n_samples, dur = None, None
@@ -183,11 +217,8 @@ def add_session(con, folder, status=None, note=None):
         dur = smp[-1]["t"] if smp else 0.0
     tip = meta.get("tip_offset_mm") or [0, 0, 0]
     tip_ok = any(abs(v) > 1e-6 for v in tip)
-    old = con.execute("SELECT status, note FROM sessions WHERE session_id=?", (sid,)).fetchone()
-    if status is None:
-        status = old[0] if old else ("ok" if tip_ok else "excluded")
-    if note is None:
-        note = old[1] if old else (None if tip_ok else "recorded before tip calibration")
+    status = saved.get("status") or ("ok" if tip_ok else "excluded")
+    note = saved.get("note") if "status" in saved else (None if tip_ok else "recorded before tip calibration")
 
     con.execute("DELETE FROM strokes WHERE session_id=?", (sid,))
     con.execute("INSERT OR REPLACE INTO sessions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
@@ -206,8 +237,29 @@ def add_session(con, folder, status=None, note=None):
     return len(sj["strokes"])
 
 
+def rebuild_all():
+    """Recreate strokes.db from data/sessions (+ new folders in sessions/).
+    The database is a pure derivative of the session folders."""
+    if os.path.exists(DB):
+        os.remove(DB)
+    con = connect()
+    seen = set()
+    for root in (SESS, os.path.join(HERE, "sessions")):
+        if os.path.isdir(root):
+            for d in sorted(os.listdir(root)):
+                if d not in seen and os.path.isdir(os.path.join(root, d)):
+                    seen.add(d)
+                    add_session(con, os.path.join(root, d))
+    con.execute("VACUUM")
+    con.close()
+
+
 def cmd_add(a):
     con = connect()
+    if a.all and not a.folders:
+        con.close()
+        rebuild_all()
+        return cmd_stats(a)
     folders = list(a.folders)
     if a.all:
         for root in (os.path.join(HERE, "sessions"), SESS):
@@ -225,14 +277,11 @@ def cmd_add(a):
 
 
 def cmd_exclude(a):
+    if not os.path.isdir(os.path.join(SESS, a.session)):
+        raise SystemExit(f"unknown session {a.session} (not in data/sessions)")
     con = connect()
     status = "ok" if a.include else "excluded"
-    con.execute("UPDATE sessions SET status=?, note=? WHERE session_id=?", (status, a.note, a.session))
-    row = con.execute("SELECT session_id FROM sessions WHERE session_id=?", (a.session,)).fetchone()
-    if not row:
-        raise SystemExit(f"unknown session {a.session}")
-    con.commit()
-    add_session(con, os.path.join(SESS, a.session), status, a.note)   # re-grade strokes
+    add_session(con, os.path.join(SESS, a.session), status, None if a.include else a.note)
 
 
 def cmd_stats(a, con=None):
@@ -258,7 +307,7 @@ def cmd_viewer(a):
                          "dur": r[4], "n": r[5], "status": r[6], "note": r[7] or "",
                          "extent": b.get("extent_mm")})
     strokes = []
-    for r in con.execute("SELECT uid,session_id,stroke_idx,layer,label,length_mm,duration_s,mean_speed,"
+    for r in con.execute("SELECT stroke_id,session_id,stroke_idx,layer,label,length_mm,duration_s,mean_speed,"
                          "min_depth,straightness,direction_deg,quality,points_json,resampled_json,"
                          "entry_x,entry_y,exit_x,exit_y,t_start FROM strokes ORDER BY session_id,stroke_idx"):
         rs = json.loads(r[13] or "[]")
@@ -282,7 +331,7 @@ def cmd_viewer(a):
 def cmd_export(a):
     import numpy as np
     con = connect()
-    rows = con.execute("SELECT uid,session_id,stroke_idx,entry_x,entry_y,length_mm,duration_s,"
+    rows = con.execute("SELECT stroke_id,session_id,stroke_idx,entry_x,entry_y,length_mm,duration_s,"
                        "direction_deg,resampled_json,quality FROM strokes "
                        f"WHERE quality IN ({','.join('?' * len(a.quality))}) ORDER BY session_id,stroke_idx",
                        a.quality).fetchall()
@@ -293,14 +342,15 @@ def cmd_export(a):
         r = resample_from(json.loads(rs), a.points)
         # shape relative to the entry point; absolute entry kept in meta to rebuild drawings
         X.append([[p[0] - ex, p[1] - ey, p[2], p[3], p[4]] for p in r])
-        meta.append({"uid": uid, "session_id": sid, "stroke_idx": idx, "entry_x": ex, "entry_y": ey,
+        meta.append({"stroke_id": uid, "session_id": sid, "stroke_idx": idx, "entry_x": ex, "entry_y": ey,
                      "length_mm": L, "duration_s": T, "direction_deg": ang, "quality": q})
     X = np.asarray(X, dtype=np.float32)
     outd = os.path.join(DATA, "dataset")
     os.makedirs(outd, exist_ok=True)
     base = os.path.join(outd, f"strokes_{a.points}")
     cols = ["dx_mm", "dy_mm", "depth_mm", "speed_mm_s", "t_norm"]
-    np.savez_compressed(base + ".npz", X=X, uid=np.array([m["uid"] for m in meta]), columns=np.array(cols))
+    np.savez_compressed(base + ".npz", X=X, stroke_id=np.array([m["stroke_id"] for m in meta]),
+                        columns=np.array(cols))
     with open(base + "_meta.json", "w") as f:
         json.dump({"columns": cols, "shape": list(X.shape), "strokes": meta}, f, indent=1)
     # same contract as Docs/tensor_to_json.ipynb
