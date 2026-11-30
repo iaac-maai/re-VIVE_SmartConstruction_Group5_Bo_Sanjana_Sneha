@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>re:VIVE Stroke Database</title>
+<style>
+:root{
+  --bg:#f6f5f2; --panel:#ffffff; --ink:#1d1d1b; --muted:#6b6a66; --line:#e2e0da;
+  --accent:#0a7cff; --entry:#18a058; --exit:#d03050; --board:#ecebe6; --stroke:#1d1d1b;
+  --ok:#18a058; --short:#c98a00; --excluded:#9a9893;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#141414; --panel:#1e1e1e; --ink:#ecebe6; --muted:#9a9893; --line:#2e2e2c;
+    --accent:#4ea1ff; --entry:#36c77a; --exit:#ff6b81; --board:#262624; --stroke:#ecebe6; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:20px 24px 8px}
+h1{font-size:20px;margin:0 0 2px;font-weight:650;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:12.5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:12px 24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.card .k{color:var(--muted);font-size:12px}
+.card .v{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent)}
+nav{display:flex;gap:4px;padding:6px 24px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:8px 12px;font:inherit;cursor:pointer}
+nav button.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 24px;color:var(--muted);font-size:13px}
+.filters select,.filters input[type=search]{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.filters label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+main{padding:0 24px 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;cursor:pointer;transition:border-color .15s}
+.tile:hover{border-color:var(--accent)}
+.tile canvas{width:100%;aspect-ratio:1;display:block}
+.tile .cap{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);padding:3px 2px 0;font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.drawings{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.dcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.dcard canvas{width:100%;aspect-ratio:1;display:block}
+.dcard h3{margin:0 0 2px;font-size:14px}
+.dcard .meta{color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dcard button,.btn{font:inherit;font-size:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 9px;cursor:pointer}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.chart h3{margin:0 0 6px;font-size:13px;font-weight:600}
+.chart canvas{width:100%;height:180px;display:block}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:0;width:min(900px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;padding:16px}
+.dlg canvas{width:100%;display:block}
+.dlg table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+.dlg td{padding:3px 6px;border-bottom:1px solid var(--line)}
+.dlg td:first-child{color:var(--muted)}
+.dlghead{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 0}
+.empty{color:var(--muted);padding:40px 0;text-align:center}
+@media (max-width:700px){.dlg{grid-template-columns:1fr}header,.cards,.filters,main,nav{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>re:VIVE stroke database</h1>
+  <div class="sub" id="built"></div>
+</header>
+<section class="cards" id="cards"></section>
+<nav id="tabs">
+  <button data-tab="strokes" class="on">Strokes</button>
+  <button data-tab="drawings">Drawings</button>
+  <button data-tab="charts">Charts</button>
+</nav>
+<div class="filters">
+  <label>Session <select id="fSession"><option value="">all</option></select></label>
+  <label><input type="checkbox" class="fq" value="ok" checked><span class="dot" style="background:var(--ok)"></span>ok</label>
+  <label><input type="checkbox" class="fq" value="short"><span class="dot" style="background:var(--short)"></span>short</label>
+  <label><input type="checkbox" class="fq" value="excluded"><span class="dot" style="background:var(--excluded)"></span>excluded</label>
+  <label>Sort <select id="fSort">
+    <option value="order">recording order</option><option value="len">length</option>
+    <option value="dur">duration</option><option value="spd">speed</option>
+    <option value="str">straightness</option><option value="dmin">pressure (min depth)</option>
+  </select></label>
+  <input type="search" id="fText" placeholder="search label / session">
+  <span id="count"></span>
+</div>
+<main>
+  <section id="strokes"><div class="grid" id="grid"></div></section>
+  <section id="drawings" hidden><div class="drawings" id="dgrid"></div></section>
+  <section id="charts" hidden><div class="charts" id="cgrid"></div></section>
+</main>
+<dialog id="dlg">
+  <div class="dlghead"><strong id="dlgTitle"></strong><button class="btn" onclick="dlg.close()">Close</button></div>
+  <div class="dlg">
+    <canvas id="dlgCanvas" width="800" height="800"></canvas>
+    <div>
+      <canvas id="dlgProfile" width="800" height="360"></canvas>
+      <table id="dlgTable"></table>
+    </div>
+  </div>
+</dialog>
+<script>
+const DB = /*__DATA__*/null;
+const $ = s => document.querySelector(s);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt = (v, d=1) => v == null ? "–" : (+v).toFixed(d);
+const sessById = Object.fromEntries(DB.sessions.map(s => [s.id, s]));
+
+// ---------- summary ----------
+(function summary(){
+  const ok = DB.strokes.filter(s => s.q === "ok");
+  const L = ok.reduce((a, s) => a + s.len, 0), T = ok.reduce((a, s) => a + s.dur, 0);
+  const nOkSess = DB.sessions.filter(s => s.status === "ok").length;
+  $("#built").textContent = `Built ${DB.built.replace("T", " ")} · ${DB.strokes.length} strokes in ${DB.sessions.length} sessions`;
+  const pct = Math.min(100, ok.length / 10);
+  $("#cards").innerHTML = `
+    <div class="card"><div class="k">Usable strokes</div><div class="v">${ok.length}</div>
+      <div class="bar"><i style="width:${pct}%"></i></div><div class="k">${pct.toFixed(1)}% of 1000 goal</div></div>
+    <div class="card"><div class="k">Sessions (usable)</div><div class="v">${nOkSess} / ${DB.sessions.length}</div></div>
+    <div class="card"><div class="k">Drawn length</div><div class="v">${(L/1000).toFixed(2)} m</div></div>
+    <div class="card"><div class="k">Drawing time</div><div class="v">${(T/60).toFixed(1)} min</div></div>
+    <div class="card"><div class="k">Median stroke</div><div class="v">${fmt(median(ok.map(s=>s.len)),0)} mm</div></div>`;
+  const sel = $("#fSession");
+  DB.sessions.forEach(s => sel.add(new Option(`${s.id} · ${s.label || "no label"} (${s.n})${s.status!=="ok"?" · excluded":""}`, s.id)));
+})();
+function median(a){ if(!a.length) return null; const b=[...a].sort((x,y)=>x-y); return b[b.length>>1]; }
+
+// ---------- filtering ----------
+function filtered(){
+  const sid = $("#fSession").value, qs = [...document.querySelectorAll(".fq:checked")].map(c => c.value);
+  const t = $("#fText").value.toLowerCase().trim(), key = $("#fSort").value;
+  let a = DB.strokes.filter(s => (!sid || s.s === sid) && qs.includes(s.q) &&
+    (!t || (s.label + " " + s.s).toLowerCase().includes(t)));
+  if (key !== "order") a = [...a].sort((x, y) => key === "dmin" ? x[key] - y[key] : y[key] - x[key]);
+  return a;
+}
+
+// ---------- drawing helpers ----------
+function fit(ctx, W, H, xs, ys, pad){
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const sc = Math.min((W - 2*pad) / Math.max(x1 - x0, 1e-6), (H - 2*pad) / Math.max(y1 - y0, 1e-6));
+  const ox = (W - (x1 - x0) * sc) / 2, oy = (H - (y1 - y0) * sc) / 2;
+  return { X: x => ox + (x - x0) * sc, Y: y => H - (oy + (y - y0) * sc), sc };  // board y up
+}
+function drawStroke(ctx, s, T, color, width){
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = ctx.lineCap = "round";
+  ctx.beginPath(); s.pts.forEach((p, i) => i ? ctx.lineTo(T.X(p[0]), T.Y(p[1])) : ctx.moveTo(T.X(p[0]), T.Y(p[1]))); ctx.stroke();
+}
+function dot(ctx, x, y, r, c){ ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function hidpi(cv){ const r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * r; cv.height = h * r; const c = cv.getContext("2d"); c.setTransform(r,0,0,r,0,0); return [c, w, h]; }
+
+// ---------- strokes tab ----------
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return; io.unobserve(e.target);
+  const s = e.target._s, [ctx, W, H] = hidpi(e.target);
+  const T = fit(ctx, W, H, s.pts.map(p => p[0]), s.pts.map(p => p[1]), 10);
+  drawStroke(ctx, s, T, css("--stroke"), 1.6);
+  dot(ctx, T.X(s.entry[0]), T.Y(s.entry[1]), 3.2, css("--entry"));
+  dot(ctx, T.X(s.exit[0]), T.Y(s.exit[1]), 3.2, css("--exit"));
+}), { rootMargin: "300px" });
+function renderGrid(list){
+  const g = $("#grid"); g.innerHTML = "";
+  if (!list.length) { g.innerHTML = '<div class="empty">No strokes match the filters.</div>'; return; }
+  const frag = document.createDocumentFragment();
+  list.forEach(s => {
+    const d = document.createElement("div"); d.className = "tile";
+    d.innerHTML = `<canvas></canvas><div class="cap"><span><span class="dot" style="background:var(--${s.q})"></span>${s.s.slice(9)} #${s.i}</span><span>${fmt(s.len,0)} mm · ${fmt(s.dur,2)} s</span></div>`;
+    d.onclick = () => openStroke(s);
+    const cv = d.querySelector("canvas"); cv._s = s; io.observe(cv);
+    frag.appendChild(d);
+  });
+  g.appendChild(frag);
+}
+
+// ---------- stroke detail ----------
+const dlg = $("#dlg");
+function openStroke(s){
+  const sess = sessById[s.s] || {};
+  $("#dlgTitle").textContent = `Stroke ${s.uid} · stroke ${s.i} of session ${s.s}`;
+  dlg.showModal();
+  const cv = $("#dlgCanvas"); cv.style.aspectRatio = "1"; const [ctx, W, H] = hidpi(cv);
+  const ext = sess.extent, xs = s.pts.map(p => p[0]), ys = s.pts.map(p => p[1]);
+  if (ext) { xs.push(ext[0], ext[1]); ys.push(ext[2], ext[3]); }
+  const T = fit(ctx, W, H, xs, ys, 16);
+  if (ext) { ctx.fillStyle = css("--board"); ctx.fillRect(T.X(ext[0]), T.Y(ext[3]), (ext[1]-ext[0])*T.sc, (ext[3]-ext[2])*T.sc); }
+  DB.strokes.filter(o => o.s === s.s && o.uid !== s.uid && o.q !== "excluded").forEach(o => drawStroke(ctx, o, T, css("--line"), 1.2));
+  drawStroke(ctx, s, T, css("--accent"), 2.4);
+  dot(ctx, T.X(s.entry[0]), T.Y(s.entry[1]), 5, css("--entry")); dot(ctx, T.X(s.exit[0]), T.Y(s.exit[1]), 5, css("--exit"));
+  profile($("#dlgProfile"), s);
+  $("#dlgTable").innerHTML = [
+    ["Session", `${s.s} (${sess.label || "no label"})`], ["Layer", s.layer], ["Quality", s.q],
+    ["Length", fmt(s.len) + " mm"], ["Duration", fmt(s.dur, 2) + " s"], ["Mean speed", fmt(s.spd) + " mm/s"],
+    ["Min depth (pressure)", fmt(s.dmin, 2) + " mm"], ["Straightness (chord/length)", fmt(s.str, 2)],
+    ["Direction (entry→exit)", fmt(s.dir, 0) + "°"],
+    ["Entry", `${fmt(s.entry[0])}, ${fmt(s.entry[1])} mm`], ["Exit", `${fmt(s.exit[0])}, ${fmt(s.exit[1])} mm`],
+  ].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+}
+function profile(cv, s){
+  cv.style.height = "180px"; const [ctx, W, H] = hidpi(cv), n = s.depth.length;
+  if (!n) return;
+  const pad = 26, plot = (arr, color, lo, hi, label, side) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 1.8; ctx.beginPath();
+    arr.forEach((v, i) => { const x = pad + i * (W - 2*pad) / (n - 1), y = H - pad - (v - lo) / ((hi - lo) || 1) * (H - 2*pad);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+    ctx.fillStyle = color; ctx.font = "11px system-ui"; ctx.textAlign = side;
+    ctx.fillText(`${label} ${fmt(lo,1)}…${fmt(hi,1)}`, side === "left" ? pad : W - pad, 14);
+  };
+  ctx.strokeStyle = css("--line"); ctx.strokeRect(pad, pad, W - 2*pad, H - 2*pad);
+  plot(s.depth, css("--exit"), Math.min(...s.depth), Math.max(...s.depth), "depth mm", "left");
+  plot(s.speed, css("--accent"), 0, Math.max(...s.speed), "speed mm/s", "right");
+  ctx.fillStyle = css("--muted"); ctx.textAlign = "center"; ctx.fillText("along the stroke (entry → exit)", W/2, H - 8);
+}
+
+// ---------- drawings tab ----------
+function renderDrawings(list){
+  const g = $("#dgrid"); g.innerHTML = "";
+  const bySess = {}; list.forEach(s => (bySess[s.s] ||= []).push(s));
+  const ids = Object.keys(bySess);
+  if (!ids.length) { g.innerHTML = '<div class="empty">No strokes match the filters.</div>'; return; }
+  ids.forEach(id => {
+    const sess = sessById[id] || {}, ss = bySess[id].sort((a, b) => a.i - b.i);
+    const d = document.createElement("div"); d.className = "dcard";
+    d.innerHTML = `<h3>${sess.label || id}</h3><div class="meta"><span>${id} · ${ss.length} strokes</span><button>Replay order</button></div><canvas></canvas>`;
+    g.appendChild(d);
+    const cv = d.querySelector("canvas");
+    const draw = upto => {
+      const [ctx, W, H] = hidpi(cv), ext = sess.extent;
+      const xs = ss.flatMap(s => s.pts.map(p => p[0])), ys = ss.flatMap(s => s.pts.map(p => p[1]));
+      if (ext) { xs.push(ext[0], ext[1]); ys.push(ext[2], ext[3]); }
+      const T = fit(ctx, W, H, xs, ys, 12);
+      if (ext) { ctx.fillStyle = css("--board"); ctx.fillRect(T.X(ext[0]), T.Y(ext[3]), (ext[1]-ext[0])*T.sc, (ext[3]-ext[2])*T.sc); }
+      ss.slice(0, upto).forEach((s, k) => {
+        const c = `hsl(${(k * 47) % 360} 70% ${matchMedia("(prefers-color-scheme: dark)").matches ? 65 : 42}%)`;
+        drawStroke(ctx, s, T, c, 1.8); dot(ctx, T.X(s.entry[0]), T.Y(s.entry[1]), 2.6, c);
+      });
+    };
+    draw(ss.length);
+    d.querySelector("button").onclick = () => { let k = 0; const step = () => { draw(++k); if (k < ss.length) setTimeout(step, 450); }; step(); };
+  });
+}
+
+// ---------- charts tab ----------
+function hist(title, vals, bins, unit){
+  const d = document.createElement("div"); d.className = "chart";
+  d.innerHTML = `<h3>${title}</h3><canvas></canvas>`; $("#cgrid").appendChild(d);
+  const [ctx, W, H] = hidpi(d.querySelector("canvas")); if (!vals.length) return;
+  const lo = Math.min(...vals), hi = Math.max(...vals), w = (hi - lo) / bins || 1, c = new Array(bins).fill(0);
+  vals.forEach(v => c[Math.min(bins - 1, Math.floor((v - lo) / w))]++);
+  const m = Math.max(...c), pad = 22, bw = (W - 2*pad) / bins;
+  ctx.fillStyle = css("--accent");
+  c.forEach((n, i) => { const h = n / m * (H - 2*pad); ctx.fillRect(pad + i*bw + 1, H - pad - h, bw - 2, h); });
+  ctx.fillStyle = css("--muted"); ctx.font = "11px system-ui";
+  ctx.textAlign = "left"; ctx.fillText(`${fmt(lo,1)} ${unit}`, pad, H - 6);
+  ctx.textAlign = "right"; ctx.fillText(`${fmt(hi,1)} ${unit}`, W - pad, H - 6); ctx.fillText(`max ${m}`, W - pad, 12);
+}
+function rose(vals){
+  const d = document.createElement("div"); d.className = "chart";
+  d.innerHTML = `<h3>Stroke direction (entry → exit)</h3><canvas></canvas>`; $("#cgrid").appendChild(d);
+  const [ctx, W, H] = hidpi(d.querySelector("canvas")); if (!vals.length) return;
+  const n = 16, c = new Array(n).fill(0); vals.forEach(a => c[Math.floor(((a + 360) % 360) / (360 / n)) % n]++);
+  const m = Math.max(...c), R = Math.min(W, H) / 2 - 14, cx = W / 2, cy = H / 2;
+  ctx.strokeStyle = css("--line"); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+  ctx.fillStyle = css("--accent");
+  c.forEach((k, i) => { const a0 = -(i + 1) * 2 * Math.PI / n, a1 = -i * 2 * Math.PI / n, r = k / m * R;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a0, a1); ctx.closePath(); ctx.fill(); });
+}
+function renderCharts(list){
+  $("#cgrid").innerHTML = "";
+  hist("Length", list.map(s => s.len), 20, "mm");
+  hist("Duration", list.map(s => s.dur), 20, "s");
+  hist("Mean speed", list.map(s => s.spd), 20, "mm/s");
+  hist("Straightness (1 = straight line)", list.map(s => s.str), 20, "");
+  hist("Min depth (more negative = more pressure)", list.map(s => s.dmin), 20, "mm");
+  rose(list.map(s => s.dir));
+}
+
+// ---------- wiring ----------
+let tab = "strokes";
+function render(){
+  const list = filtered();
+  $("#count").textContent = `${list.length} strokes`;
+  if (tab === "strokes") renderGrid(list); else if (tab === "drawings") renderDrawings(list); else renderCharts(list);
+}
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["strokes", "drawings", "charts"].forEach(t => $("#" + t).hidden = t !== tab);
+  render();
+});
+["#fSession", "#fSort", "#fText"].forEach(s => $(s).addEventListener("input", render));
+document.querySelectorAll(".fq").forEach(c => c.addEventListener("change", render));
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 200); });
+render();
+</script>
+</body>
+</html>

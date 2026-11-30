@@ -1,0 +1,3 @@
+openvr==2.12.1401
+numpy
+matplotlib

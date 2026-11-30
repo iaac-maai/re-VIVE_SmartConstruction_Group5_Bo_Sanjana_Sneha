@@ -1,0 +1,9 @@
+stroke_capture/sessions/
+stroke_capture/sim/
+__pycache__/
+venv/
+# per-machine calibration (copied into every recording's header anyway)
+stroke_capture/tip.json
+stroke_capture/board.json
+stroke_capture/*.bak*
+stroke_capture/data/dataset/*.pt

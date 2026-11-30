@@ -1,0 +1,203 @@
+{
+ "columns": [
+  "dx_mm",
+  "dy_mm",
+  "depth_mm",
+  "speed_mm_s",
+  "t_norm"
+ ],
+ "shape": [
+  17,
+  64,
+  5
+ ],
+ "strokes": [
+  {
+   "stroke_id": "20261130_155547_000",
+   "session_id": "20261130_155547",
+   "stroke_idx": 0,
+   "entry_x": -55.215,
+   "entry_y": 164.51,
+   "length_mm": 273.59,
+   "duration_s": 3.593,
+   "direction_deg": -57.6,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_155547_001",
+   "session_id": "20261130_155547",
+   "stroke_idx": 1,
+   "entry_x": -128.694,
+   "entry_y": 132.286,
+   "length_mm": 199.99,
+   "duration_s": 2.847,
+   "direction_deg": 148.1,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_155547_002",
+   "session_id": "20261130_155547",
+   "stroke_idx": 2,
+   "entry_x": -25.319,
+   "entry_y": 61.737,
+   "length_mm": 171.3,
+   "duration_s": 2.102,
+   "direction_deg": -179.9,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_155547_003",
+   "session_id": "20261130_155547",
+   "stroke_idx": 3,
+   "entry_x": -102.726,
+   "entry_y": 173.584,
+   "length_mm": 190.45,
+   "duration_s": 1.977,
+   "direction_deg": -88.1,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_155547_004",
+   "session_id": "20261130_155547",
+   "stroke_idx": 4,
+   "entry_x": -19.309,
+   "entry_y": 171.586,
+   "length_mm": 656.93,
+   "duration_s": 4.857,
+   "direction_deg": 124.3,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_155547_005",
+   "session_id": "20261130_155547",
+   "stroke_idx": 5,
+   "entry_x": -77.838,
+   "entry_y": 135.006,
+   "length_mm": 86.35,
+   "duration_s": 0.673,
+   "direction_deg": -84.1,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_155547_006",
+   "session_id": "20261130_155547",
+   "stroke_idx": 6,
+   "entry_x": -104.83,
+   "entry_y": 57.003,
+   "length_mm": 115.88,
+   "duration_s": 0.573,
+   "direction_deg": 103.3,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_155547_007",
+   "session_id": "20261130_155547",
+   "stroke_idx": 7,
+   "entry_x": -151.249,
+   "entry_y": 152.606,
+   "length_mm": 127.69,
+   "duration_s": 0.771,
+   "direction_deg": -86.1,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_155547_008",
+   "session_id": "20261130_155547",
+   "stroke_idx": 8,
+   "entry_x": -36.718,
+   "entry_y": 61.557,
+   "length_mm": 116.47,
+   "duration_s": 0.789,
+   "direction_deg": 97.8,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_160824_000",
+   "session_id": "20261130_160824",
+   "stroke_idx": 0,
+   "entry_x": -88.139,
+   "entry_y": 120.725,
+   "length_mm": 91.86,
+   "duration_s": 2.142,
+   "direction_deg": 60.2,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_160824_001",
+   "session_id": "20261130_160824",
+   "stroke_idx": 1,
+   "entry_x": -130.941,
+   "entry_y": 167.34,
+   "length_mm": 205.86,
+   "duration_s": 2.402,
+   "direction_deg": 111.9,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_160824_002",
+   "session_id": "20261130_160824",
+   "stroke_idx": 2,
+   "entry_x": -104.47,
+   "entry_y": 139.75,
+   "length_mm": 384.67,
+   "duration_s": 2.16,
+   "direction_deg": 138.5,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_160824_003",
+   "session_id": "20261130_160824",
+   "stroke_idx": 3,
+   "entry_x": -116.929,
+   "entry_y": 124.145,
+   "length_mm": 35.77,
+   "duration_s": 0.464,
+   "direction_deg": -75.7,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_160824_004",
+   "session_id": "20261130_160824",
+   "stroke_idx": 4,
+   "entry_x": -83.466,
+   "entry_y": 129.292,
+   "length_mm": 39.4,
+   "duration_s": 0.498,
+   "direction_deg": -70.1,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_160824_005",
+   "session_id": "20261130_160824",
+   "stroke_idx": 5,
+   "entry_x": -65.459,
+   "entry_y": 79.332,
+   "length_mm": 92.29,
+   "duration_s": 1.217,
+   "direction_deg": 155.3,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_160824_009",
+   "session_id": "20261130_160824",
+   "stroke_idx": 9,
+   "entry_x": -124.851,
+   "entry_y": 156.685,
+   "length_mm": 544.88,
+   "duration_s": 2.745,
+   "direction_deg": -58.1,
+   "quality": "ok"
+  },
+  {
+   "stroke_id": "20261130_160824_010",
+   "session_id": "20261130_160824",
+   "stroke_idx": 10,
+   "entry_x": -51.106,
+   "entry_y": 140.395,
+   "length_mm": 73.84,
+   "duration_s": 0.539,
+   "direction_deg": -157.7,
+   "quality": "ok"
+  }
+ ]
+}
