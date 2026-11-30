@@ -22,7 +22,7 @@ jobs:
       enabled: ${{ steps.pages.outputs.enabled }}
     steps:
       - uses: actions/checkout@v4
-      - name: Is GitHub Pages switched on? (Settings -> Pages -> Source: GitHub Actions)
+      - name: "Check that GitHub Pages is switched on (Settings > Pages > Source = GitHub Actions)"
         id: pages
         env:
           GH_TOKEN: ${{ github.token }}
