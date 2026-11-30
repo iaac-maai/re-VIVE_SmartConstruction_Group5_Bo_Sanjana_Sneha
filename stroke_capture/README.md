@@ -72,6 +72,11 @@ python stroke_db.py stats              # totals and progress toward 1000 strokes
 python stroke_db.py exclude <session> --note "why"   # keep it, but out of the dataset
 python stroke_db.py export --points 64 # training tensors in data\dataset\
 ```
+**Save + push in one step (Windows):** double-click `save_and_push.bat`
+(or `python publish.py`). It pulls teammates' data, adds your new sessions,
+rebuilds the viewer/dataset, commits and pushes, and opens the viewer. The
+first push asks you to sign in to GitHub in a browser window.
+
 Everything the team collects lives in `data/` (committed to git):
 
 | path | what |
