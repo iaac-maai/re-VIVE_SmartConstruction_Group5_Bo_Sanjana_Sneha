@@ -1,0 +1,4 @@
+session_id,label,layer,start_iso,duration_s,n_samples,hz,n_strokes,ok_strokes,ok_length_mm,status,note,tip_calibrated
+20261130_154047,first test,EXISTING,2026-11-30T15:40:47,773.88,69650,90.0,8,0,0.0,excluded,recorded before tip calibration,0
+20261130_155547,test 2,EXISTING,2026-11-30T15:55:47,42.68,3842,90.0,9,9,1938.6,ok,,1
+20261130_160824,test 3,EXISTING,2026-11-30T16:08:24,37.57,3382,90.0,11,8,1468.6,ok,,1

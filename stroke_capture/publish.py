@@ -20,6 +20,7 @@ from types import SimpleNamespace
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 GENERATED = ["stroke_capture/data/strokes.db", "stroke_capture/data/stroke_viewer.html",
+             "stroke_capture/data/strokes.csv", "stroke_capture/data/sessions.csv",
              "stroke_capture/data/dataset"]
 GIT = shutil.which("git") or r"C:\Program Files\Git\cmd\git.exe"
 
