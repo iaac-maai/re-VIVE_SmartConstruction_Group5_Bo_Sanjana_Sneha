@@ -6,3 +6,4 @@ venv/
 stroke_capture/tip.json
 stroke_capture/board.json
 stroke_capture/*.bak*
+stroke_capture/data/dataset/*.pt

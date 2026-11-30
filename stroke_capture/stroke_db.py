@@ -274,6 +274,7 @@ def cmd_add(a):
         seen.add(sid)
         add_session(con, f)
     cmd_stats(a, con)
+    con.close()
 
 
 def cmd_exclude(a):
@@ -282,9 +283,11 @@ def cmd_exclude(a):
     con = connect()
     status = "ok" if a.include else "excluded"
     add_session(con, os.path.join(SESS, a.session), status, None if a.include else a.note)
+    con.close()
 
 
 def cmd_stats(a, con=None):
+    own = con is None
     con = con or connect()
     q = lambda sql: con.execute(sql).fetchone()
     ns, ns_ok = q("SELECT COUNT(*), SUM(status='ok') FROM sessions")
@@ -294,6 +297,8 @@ def cmd_stats(a, con=None):
     print(f"sessions {ns} ({ns_ok or 0} ok) | strokes {tot}: {ok or 0} ok, {short or 0} short, "
           f"{exc or 0} excluded | usable drawing {L / 1000:.2f} m in {T / 60:.1f} min "
           f"| goal 1000: {100 * (ok or 0) / 1000:.1f}%")
+    if own:
+        con.close()   # Windows: an open db file can't be replaced by git
 
 
 # ---------- viewer ----------
@@ -316,6 +321,7 @@ def cmd_viewer(a):
                         "q": r[11], "pts": [[p[0], p[1]] for p in json.loads(r[12])],
                         "depth": [p[2] for p in rs], "speed": [p[3] for p in rs],
                         "entry": [r[14], r[15]], "exit": [r[16], r[17]], "t0": r[18]})
+    con.close()
     tpl = open(os.path.join(HERE, "viewer_template.html"), encoding="utf-8").read()
     payload = json.dumps({"sessions": sessions, "strokes": strokes,
                           "built": datetime.now().isoformat(timespec="seconds")}, separators=(",", ":"))
@@ -335,6 +341,7 @@ def cmd_export(a):
                        "direction_deg,resampled_json,quality FROM strokes "
                        f"WHERE quality IN ({','.join('?' * len(a.quality))}) ORDER BY session_id,stroke_idx",
                        a.quality).fetchall()
+    con.close()
     if not rows:
         raise SystemExit("no strokes to export")
     X, meta = [], []
@@ -357,10 +364,10 @@ def cmd_export(a):
     with open(base + ".json", "w") as f:
         json.dump({"shape": list(X.shape), "dtype": "torch.float32", "columns": cols,
                    "data": X.round(3).tolist()}, f)
-    try:
+    try:   # local convenience only (.pt is git-ignored; npz/json are the shared copies)
         import torch
         torch.save(torch.from_numpy(X), base + ".pt")
-        pt = " + .pt"
+        pt = " + .pt (local)"
     except ImportError:
         pt = ""
     print(f"exported {X.shape} -> {base}.npz / .json / _meta.json{pt}")

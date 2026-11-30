@@ -84,7 +84,7 @@ Everything the team collects lives in `data/` (committed to git):
 | `data/sessions/<id>/` | `raw.jsonl.gz` (raw recording), `strokes.json.gz`, `strokes.png` |
 | `data/strokes.db` | SQLite: `sessions` + `strokes` (stats, entry/exit, simplified path, 64-pt resample, full samples incl. pen orientation) |
 | `data/stroke_viewer.html` | open in any browser: every stroke as a thumbnail, filters, per-session drawing rebuilt from its strokes (with replay of stroke order), charts |
-| `data/dataset/strokes_64.*` | `(N, 64, 5)` float32 `[dx, dy, depth, speed, t_norm]` relative to each stroke's entry; `_meta.json` keeps session, order and absolute entry so drawings can be re-assembled. `.json` uses the same `shape/dtype/data` layout as `Docs/tensor_to_json.ipynb` |
+| `data/dataset/strokes_64.*` | `(N, 64, 5)` float32 `[dx, dy, depth, speed, t_norm]` relative to each stroke's entry; `_meta.json` keeps session, order and absolute entry so drawings can be re-assembled. `.json` uses the same `shape/dtype/data` layout as `Docs/tensor_to_json.ipynb` (a local `.pt` is also written where torch is installed; load the shared copy with `torch.from_numpy(np.load('strokes_64.npz')['X'])`) |
 
 Quality flags: `ok`; `short` (< 15 mm or < 0.2 s: taps, dots); `excluded`
 (session marked bad, e.g. recorded before tip calibration). Only `ok` strokes
