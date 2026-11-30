@@ -1,0 +1,85 @@
+"""Run: python -m pytest tests   (from stroke_capture/)  or  python tests/test_strokes.py"""
+import json
+import math
+import os
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from board import Board  # noqa: E402
+from process import read_raw  # noqa: E402
+from simulate import generate  # noqa: E402
+from strokes import Params, detect_strokes, to_export  # noqa: E402
+
+
+def run_sim():
+    d = generate(tempfile.mkdtemp())
+    header, samples = read_raw(os.path.join(d, "raw.jsonl"))
+    board = Board.load(os.path.join(d, "board.json"))
+    local = [dict(s, p=board.to_local(s["p"])) for s in samples]
+    truth = json.load(open(os.path.join(d, "truth.json")))
+    return board, local, truth
+
+
+def test_board_fit():
+    board, _, _ = run_sim()
+    assert board.rms_mm < 1.0
+    assert abs(board.size_mm[0] - 400) < 3 and abs(board.size_mm[1] - 300) < 3
+
+
+def test_detects_three_strokes_with_entry_exit():
+    _, local, truth = run_sim()
+    strokes, rejected = detect_strokes(local, Params())
+    assert len(strokes) == 3, [s["stats"] for s in strokes]
+    assert rejected >= 1  # the accidental tap
+    for s, tr in zip(strokes, truth):
+        assert math.dist(s["entry"]["p"][:2], tr["entry"]) < 3.0, (s["entry"], tr)
+        assert math.dist(s["exit"]["p"][:2], tr["exit"]) < 3.0, (s["exit"], tr)
+        assert s["exit"]["t"] > s["entry"]["t"]
+        assert all(abs(x["depth"]) < 5 for x in s["samples"])
+    assert strokes[2]["stats"]["min_depth_mm"] < -0.3   # the pressed wave stroke
+
+
+def test_long_gap_splits_stroke():
+    _, local, _ = run_sim()
+    strokes, _ = detect_strokes(local, Params(max_gap=0.02))
+    assert len(strokes) == 4   # 40 ms dropout splits the arc
+
+
+def test_export_layout_matches_app():
+    _, local, _ = run_sim()
+    strokes, _ = detect_strokes(local, Params())
+    ex = to_export(strokes, {}, Params())
+    assert ex["columns"] == ["stroke_id", "point_index", "x", "y", "z"]
+    assert ex["shape"][0] == len(ex["data"]) == sum(len(s["points_mm"]) for s in strokes)
+    assert all("points_mm" in s and "layer" in s for s in ex["strokes"])
+    json.dumps(ex)
+
+
+def test_tensor_roundtrip_matches_notebook():
+    """strokes.pt -> Docs/tensor_to_json.ipynb logic -> same shape/dtype/data as strokes.json."""
+    try:
+        import torch
+    except ImportError:
+        print("skip: torch not installed")
+        return
+    from process import write_tensor
+    _, local, _ = run_sim()
+    strokes, _ = detect_strokes(local, Params())
+    ex = to_export(strokes, {}, Params())
+    path = os.path.join(tempfile.mkdtemp(), "strokes.pt")
+    write_tensor(ex, path)
+    t = torch.load(path, map_location="cpu", weights_only=True)      # as in the notebook
+    nb = {"shape": list(t.shape), "dtype": str(t.dtype), "data": t.detach().cpu().tolist()}
+    assert nb["shape"] == ex["shape"] and nb["dtype"] == ex["dtype"]
+    back = torch.tensor(ex["data"], dtype=torch.float32)            # JSON -> tensor (app.py way)
+    assert torch.equal(back, t)
+    json.dumps(nb, allow_nan=False)
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)

@@ -1,0 +1,73 @@
+# stroke_capture — HTC Vive pen recording + automatic stroke detection
+
+Records the tip-calibrated Vive tracker to JSON Lines, then splits the motion
+into strokes automatically from the tip's distance to the board. No button
+press is needed per stroke.
+
+## Setup (Windows, SteamVR running, tracker tracked)
+```
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+```
+(Or reuse the HRC venv: `C:\HRC-HTCVIVE-PORTABLE\python\venv` + `pip install numpy`.)
+OpenVR is opened in **Background** mode, so this runs alongside the
+`tracker_udp.py` → Grasshopper stream and works despite SteamVR error 461.
+
+## 1. Calibrate the board (once per board placement)
+```
+python calibrate_board.py --out board.json
+```
+Touch corner 1 (origin), corner 2 (+X), then 1–2 more corners, `d`, then hold
+the pen ~5 cm off the board. Aim for plane RMS < 1 mm. If the tracker origin is
+not exactly at the tip, pass `--tip dx dy dz` (mm, tracker frame) here and below.
+
+## 2. Record
+```
+python record.py --board board.json --label "cornice test" --layer EXISTING
+```
+The console shows live depth (mm from the board), `DRAWING`/`air`, and each
+stroke as it is detected. Ctrl+C stops and writes `sessions/<time>/`:
+
+| file | content |
+|---|---|
+| `raw.jsonl` | header line, then `{"t","p","q","valid","btn"}` per sample, SteamVR frame, mm, ~90 Hz |
+| `strokes.json` | detected strokes in board coordinates |
+
+## 3. Re-process with other thresholds (no re-recording)
+```
+python process.py sessions/<time>/raw.jsonl --d-on 3 --d-off 8
+```
+
+## Detection rules (`strokes.py`)
+| param | default | meaning |
+|---|---|---|
+| `--d-on` | 2 mm | contact starts when depth < d_on |
+| `--d-off` | 5 mm | stroke ends when depth > d_off (hysteresis) |
+| `--max-gap` | 0.10 s | a tracking dropout longer than this ends the stroke |
+| `--min-length` | 3 mm | shorter strokes (span from entry) are discarded as taps |
+| `--min-duration` | 0.08 s | shorter strokes are discarded |
+| `--button` | none | e.g. `trigger`: only draw while held (fallback mode) |
+| `--simplify` | 0.5 mm | RDP tolerance for `points_mm` |
+
+Entry/exit points are interpolated where the tip crosses `d_on`; the
+lift-off tail above `d_on` is trimmed. Depth is negative when the tip
+presses into the board.
+
+## strokes.json
+Same top level as `revive_mock/app.py` export (`columns`, `shape`, `data`,
+`strokes[].layer`, `strokes[].points_mm`), plus per stroke:
+`entry {t,p}`, `exit {t,p}`, `samples [{t,p,q,depth,v}]`, `stats`.
+Units mm; x,y on the board, z = depth; origin = calibration corner 1.
+
+**Tensor:** `shape`, `dtype` (`torch.float32`), `data` match
+`Docs/tensor_to_json.ipynb`, so `torch.tensor(j["data"], dtype=torch.float32)`
+gives the `(N, 5)` tensor `[stroke_id, point_index, x, y, z]`. If torch is
+installed, `strokes.pt` is also written next to `strokes.json` and can be
+opened directly by the notebook.
+
+## Test without a Vive
+```
+python tests/test_strokes.py
+python simulate.py --out sim && python process.py sim/raw.jsonl
+```

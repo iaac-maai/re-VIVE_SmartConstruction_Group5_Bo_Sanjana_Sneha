@@ -1,0 +1,4 @@
+stroke_capture/sessions/
+stroke_capture/sim/
+__pycache__/
+venv/
