@@ -5,6 +5,7 @@
 By default the board stored in the raw header is used.
 """
 import argparse
+import gzip
 import json
 import os
 
@@ -34,7 +35,8 @@ def params_from_args(a):
 
 def read_raw(path):
     header, samples = None, []
-    with open(path) as f:
+    opener = gzip.open if str(path).endswith(".gz") else open
+    with opener(path, "rt") as f:
         for line in f:
             if not line.strip():
                 continue

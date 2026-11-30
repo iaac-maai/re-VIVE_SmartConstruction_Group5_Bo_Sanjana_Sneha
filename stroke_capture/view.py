@@ -10,6 +10,7 @@ Writes <session>/strokes.png:
           shaded spans are detected strokes
 """
 import argparse
+import gzip
 import json
 import os
 import sys
@@ -45,7 +46,8 @@ def main():
     ap.add_argument("session")
     ap.add_argument("--no-open", action="store_true")
     a = ap.parse_args()
-    sj = json.load(open(os.path.join(a.session, "strokes.json")))
+    sp = os.path.join(a.session, "strokes.json")
+    sj = json.load(gzip.open(sp + ".gz", "rt") if not os.path.exists(sp) else open(sp))
     strokes, det = sj["strokes"], sj["detection"]
 
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(15, 6.5), gridspec_kw={"width_ratios": [1, 1.4]})
@@ -70,6 +72,8 @@ def main():
     ax.grid(alpha=0.3)
 
     raw = os.path.join(a.session, "raw.jsonl")
+    if not os.path.exists(raw):
+        raw += ".gz"
     if os.path.exists(raw):
         header, samples = read_raw(raw)
         # use the board strokes.json was made with (may be flipped / overridden)

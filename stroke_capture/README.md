@@ -64,6 +64,28 @@ Depth far below 0 (tens of mm) while drawing = tip offset wrong -> redo step 1 a
 Depth hugely negative in the AIR and ~0 on the board = board side flipped
 (boards calibrated before the tracker-side fix): `python process.py <raw.jsonl> --flip-normal`.
 
+## 6. Add sessions to the stroke database
+```
+python stroke_db.py add --all          # every folder in sessions\ (safe to re-run)
+python stroke_db.py viewer             # builds + opens data\stroke_viewer.html
+python stroke_db.py stats              # totals and progress toward 1000 strokes
+python stroke_db.py exclude <session> --note "why"   # keep it, but out of the dataset
+python stroke_db.py export --points 64 # training tensors in data\dataset\
+```
+Everything the team collects lives in `data/` (committed to git):
+
+| path | what |
+|---|---|
+| `data/sessions/<id>/` | `raw.jsonl.gz` (raw recording), `strokes.json.gz`, `strokes.png` |
+| `data/strokes.db` | SQLite: `sessions` + `strokes` (stats, entry/exit, simplified path, 64-pt resample, full samples incl. pen orientation) |
+| `data/stroke_viewer.html` | open in any browser: every stroke as a thumbnail, filters, per-session drawing rebuilt from its strokes (with replay of stroke order), charts |
+| `data/dataset/strokes_64.*` | `(N, 64, 5)` float32 `[dx, dy, depth, speed, t_norm]` relative to each stroke's entry; `_meta.json` keeps session, order and absolute entry so drawings can be re-assembled. `.json` uses the same `shape/dtype/data` layout as `Docs/tensor_to_json.ipynb` |
+
+Quality flags: `ok`; `short` (< 15 mm or < 0.2 s: taps, dots); `excluded`
+(session marked bad, e.g. recorded before tip calibration). Only `ok` strokes
+are exported by default (`--quality ok short` to include taps).
+Raw files are gzipped (~10x smaller) so thousands of strokes stay git-friendly.
+
 ## Detection rules (`strokes.py`)
 | param | default | meaning |
 |---|---|---|
