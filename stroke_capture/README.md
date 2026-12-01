@@ -124,6 +124,31 @@ data/training/runs/<run_id>/recon/<name>.json {"title","image","robot_photo","ex
 data/training/runs/<run_id>/recon/<name>.jpg  input photo (+ optional <name>_robot.jpg)
 ```
 
+## 8. Train and validate the model (Mac or Windows)
+
+`train_lstm.py` is model v1 ("path -> manner": from the shape of a stroke, predict its depth,
+speed and tilt). `experiment.py` trains it **and validates it fairly**, so runs can be compared:
+
+```
+pip install torch numpy
+python experiment.py --name lstm_v1_cv                     # about 10-15 min on a Mac
+python experiment.py --name wider --hidden 128 --notes "wider LSTM"
+python experiment.py --folds 3 --max-epochs 60             # quick check
+```
+
+How it is validated:
+- **Cross-validation by session**: sessions are split into 5 groups; each group is held out once
+  and scored by a model that never trained on it. Never split by stroke (strokes of one session
+  look alike, that would flatter the model).
+- **Early stopping** on one more held-out session: the best epoch is kept, no overfitting.
+- **Score** = how much smaller the error is than the baseline "every stroke drawn the average way",
+  averaged over depth, speed and tilt. Above 0 % = the model learned something.
+
+`save_and_push.bat` (or `python publish.py`) then puts the run on the site: Training page →
+leaderboard, error per target (± across folds) and real-vs-predicted examples of unseen strokes.
+To improve: change one thing per run (more data, `--hidden`, `--layers`, `--dropout`, `--lr`,
+`--no-augment`, or a new model in `train_lstm.py`) and compare the score.
+
 ## Detection rules (`strokes.py`)
 | param | default | meaning |
 |---|---|---|

@@ -254,18 +254,21 @@ function hist(host, title, vals, bins, unit) {
   ctx.textAlign = "left"; ctx.fillText(`${fmt(lo, 1)} ${unit}`, pad, H - 6);
   ctx.textAlign = "right"; ctx.fillText(`${fmt(hi, 1)} ${unit}`, W - pad, H - 6); ctx.fillText(`max ${m}`, W - pad, 12);
 }
-function lineChart(cv, series, xs) {
-  const [ctx, W, H] = hidpi(cv), pad = 30, all = series.flatMap(s => s.y).filter(v => v != null);
+function lineChart(cv, series, xs, o = {}) {
+  const [ctx, W, H] = hidpi(cv), pad = 30, top = o.xlabel === "" ? 3 : 8, bot = o.xlabel === "" ? 3 : pad;
+  const all = series.flatMap(s => s.y).filter(v => v != null);
   if (!all.length) return;
-  const lo = Math.min(...all), hi = Math.max(...all), x0 = xs[0], x1 = xs[xs.length - 1] || 1;
-  ctx.strokeStyle = css("--line"); ctx.strokeRect(pad, 8, W - pad - 8, H - pad - 8);
+  const lo = Math.min(...all), hi = Math.max(...all), x0 = xs[0], x1 = xs[xs.length - 1] || 1, ph = H - top - bot;
+  ctx.strokeStyle = css("--line"); ctx.strokeRect(pad, top, W - pad - 8, ph);
   series.forEach(s => {
-    ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.beginPath();
-    s.y.forEach((v, i) => { const x = pad + (xs[i] - x0) / ((x1 - x0) || 1) * (W - pad - 8), y = 8 + (1 - (v - lo) / ((hi - lo) || 1)) * (H - pad - 8); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-    ctx.stroke();
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 2; ctx.setLineDash(s.dash || []); ctx.beginPath();
+    s.y.forEach((v, i) => { const x = pad + (xs[i] - x0) / ((x1 - x0) || 1) * (W - pad - 8), y = top + (1 - (v - lo) / ((hi - lo) || 1)) * ph; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.stroke(); ctx.setLineDash([]);
   });
-  ctx.fillStyle = css("--muted"); ctx.font = "11px system-ui"; ctx.textAlign = "left";
-  ctx.fillText(fmt(hi, 3), 2, 16); ctx.fillText(fmt(lo, 3), 2, H - pad); ctx.textAlign = "center"; ctx.fillText("epoch", W / 2, H - 8);
+  const dg = o.digits ?? 3;
+  ctx.fillStyle = css("--muted"); ctx.font = "10.5px system-ui"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillText(fmt(hi, dg), 2, top); ctx.textBaseline = "bottom"; ctx.fillText(fmt(lo, dg), 2, top + ph); ctx.textBaseline = "alphabetic";
+  if (o.xlabel !== "") { ctx.textAlign = "center"; ctx.fillText(o.xlabel ?? "epoch", W / 2, H - 8); }
 }
 
 /* ---------- views ---------- */
@@ -430,20 +433,61 @@ view.training = app => {
     <pre>{"name": "baseline-v1", "date": "2026-12-05", "model": "stroke VAE", "dataset": "strokes_64",
  "notes": "first try",
  "metrics": {"epoch": [1, 2, 3], "train_loss": [0.9, 0.6, 0.5], "val_loss": [1.0, 0.7, 0.6]}}</pre></div>`;
+  const HEAD = ["depth_mm", "speed_mm_s", "tilt_deg"], LBL = { depth_mm: "depth (pressure)", speed_mm_s: "speed", tilt_deg: "pen tilt" };
+  const pct = v => v == null ? "–" : `${v > 0 ? "+" : ""}${(100 * v).toFixed(0)}%`;
+  const col = v => v == null ? "var(--muted)" : v > 0 ? "var(--ok)" : "var(--exit)";
+  const skillOf = r => { const m = r.metrics || {}; if (m.skill) return m.skill;
+    if (m.test_mae_model && m.test_mae_baseline) return Object.fromEntries(Object.keys(m.test_mae_model).map(k => [k, 1 - m.test_mae_model[k] / m.test_mae_baseline[k]]));
+    return null; };
+  const scoreOf = r => r.score ?? (skillOf(r) ? HEAD.reduce((a, k) => a + (skillOf(r)[k] || 0), 0) / HEAD.length : null);
+  if (runs.length) {                                    // leaderboard: best validated run first
+    const lb = document.createElement("div"); lb.className = "panel"; lb.style.marginBottom = "12px";
+    const sorted = [...runs].sort((p, q) => (!!q.validation - !!p.validation) || ((scoreOf(q) ?? -9) - (scoreOf(p) ?? -9)));
+    lb.innerHTML = `<h3>Leaderboard</h3><p class="lede" style="margin:0 0 8px">Score = how much smaller the model's error is than the baseline
+      (“every stroke drawn the average way”), on sessions it never trained on. Above 0 means the model learned something; aim to push it up run by run.</p>
+      <table class="kv"><tr><td><b>run</b></td><td><b>score</b></td>${HEAD.map(k => `<td><b>${LBL[k]}</b></td>`).join("")}<td><b>tested on</b></td></tr>` +
+      sorted.map(r => { const sk = skillOf(r) || {}, sc = scoreOf(r);
+        return `<tr><td>${esc(r.name || r.id)}<div style="color:var(--muted);font-size:11.5px">${esc(r.date || "")}${r.notes ? " · " + esc(r.notes) : ""}</div></td>
+          <td style="color:${col(sc)};font-weight:700">${pct(sc)}</td>${HEAD.map(k => `<td style="color:${col(sk[k])}">${pct(sk[k])}</td>`).join("")}
+          <td style="color:var(--muted)">${esc(r.validation || "one held-out session (not comparable)")}</td></tr>`; }).join("") + `</table>`;
+    R.appendChild(lb);
+  }
   runs.forEach(r => {
     const d = document.createElement("div"); d.className = "panel"; d.style.marginBottom = "12px";
-    d.innerHTML = `<h3>${esc(r.name || r.id)}</h3><p class="lede" style="margin:0 0 6px">${esc(r.date || "")} · ${esc(r.model || "")} · dataset ${esc(r.dataset || "")}${r.notes ? " · " + esc(r.notes) : ""}</p>
-      <canvas style="width:100%;height:200px;display:block"></canvas><div class="k" style="color:var(--muted);font-size:12px">
+    const sk = skillOf(r), sc = scoreOf(r), mt = r.metrics || {};
+    d.innerHTML = `<h3>${esc(r.name || r.id)} ${sc != null ? `<span class="badge" style="color:${col(sc)};border-color:currentColor">score ${pct(sc)}</span>` : ""}</h3>
+      <p class="lede" style="margin:0 0 6px">${esc(r.date || "")} · ${esc(r.model || "")} · ${esc(r.dataset || "")}${r.validation ? " · " + esc(r.validation) : ""}${r.minutes ? ` · ${r.minutes} min` : ""}${r.notes ? "<br>" + esc(r.notes) : ""}</p>
+      <canvas class="loss" style="width:100%;height:180px;display:block"></canvas><div class="k" style="color:var(--muted);font-size:12px">
       <span class="dot" style="background:var(--accent)"></span> train loss &nbsp; <span class="dot" style="background:var(--exit)"></span> validation loss</div>`;
     R.appendChild(d);
-    const mt = r.metrics || {}; if (mt.epoch) lineChart($("canvas", d), [{ y: mt.train_loss || [], color: css("--accent") }, { y: mt.val_loss || [], color: css("--exit") }], mt.epoch);
-    const mm = mt.test_mae_model, mb = mt.test_mae_baseline;
-    if (mm && mb) {                                  // held-out error: model vs baseline (lower is better)
+    if (mt.epoch) lineChart($("canvas.loss", d), [{ y: mt.train_loss || [], color: css("--accent") }, { y: mt.val_loss || [], color: css("--exit") }], mt.epoch);
+    const mm = mt.test_mae_model, mb = mt.test_mae_baseline, sp = mt.skill_spread || {};
+    if (mm && mb) {
       const t = document.createElement("table"); t.className = "kv"; t.style.marginTop = "10px";
-      t.innerHTML = `<tr><td><b>held-out error (MAE)</b></td><td><b>baseline</b></td><td><b>model</b></td></tr>` +
-        Object.keys(mm).map(k => { const better = mm[k] < mb[k];
-          return `<tr><td>${esc(k)}</td><td>${fmt(mb[k], 2)}</td><td style="color:${better ? "var(--ok)" : "var(--exit)"};font-weight:600">${fmt(mm[k], 2)} ${better ? "↓" : "↑"}</td></tr>`; }).join("");
+      t.innerHTML = `<tr><td><b>error on unseen sessions (MAE)</b></td><td><b>baseline</b></td><td><b>model</b></td><td><b>skill</b></td></tr>` +
+        Object.keys(mm).map(k => `<tr><td>${esc(k)}</td><td>${fmt(mb[k], 2)}</td><td>${fmt(mm[k], 2)}</td>
+          <td style="color:${col(sk[k])};font-weight:600">${pct(sk[k])}${sp[k] != null ? ` <span style="color:var(--muted);font-weight:400">± ${(100 * sp[k]).toFixed(0)}% across folds</span>` : ""}</td></tr>`).join("");
       d.appendChild(t);
+    }
+    if (r.examples && r.examples.length) {              // real vs predicted along held-out strokes
+      const ex = document.createElement("div");
+      ex.innerHTML = `<h3 style="margin-top:14px">Strokes it never saw: real vs predicted</h3>
+        <p class="lede" style="margin:0 0 8px">The model only gets the shape (left). It guesses how hard, how fast and how tilted the pen was along the stroke.
+        <span class="dot" style="background:var(--ink)"></span> real &nbsp; <span class="dot" style="background:var(--accent)"></span> model &nbsp; <span class="dot" style="background:var(--muted)"></span> baseline</p>
+        <div class="charts"></div>`;
+      d.appendChild(ex);
+      r.examples.forEach(e => {
+        const c = document.createElement("div"); c.className = "panel chart";
+        c.innerHTML = `<div style="display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:start"><canvas class="shape" style="width:90px;height:90px"></canvas>
+          <div>${HEAD.map(k => `<div style="font-size:11px;color:var(--muted)">${LBL[k]}</div><canvas data-k="${k}" style="width:100%;height:46px;display:block"></canvas>`).join("")}</div></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px"><a href="#/stroke/${esc(e.stroke_id)}">${esc(e.stroke_id)}</a></div>`;
+        $(".charts", ex).appendChild(c);
+        const [ctx, W, H] = hidpi($("canvas.shape", c)), P = e.path, xs0 = P.map(p => p[0]), ys0 = P.map(p => p[1]);
+        const T = fitBox(W, H, Math.min(...xs0), Math.max(...xs0), Math.min(...ys0), Math.max(...ys0), 6);
+        ctx.fillStyle = css("--paper"); ctx.fillRect(0, 0, W, H); polyline(ctx, P, T, css("--ink"), 2); dot(ctx, T.X(P[0][0]), T.Y(P[0][1]), 3, css("--entry"));
+        HEAD.forEach(k => { const v = e[k], xs = v.real.map((_, i) => i);
+          lineChart($(`canvas[data-k=${k}]`, c), [{ y: v.baseline, color: css("--muted"), width: 1.2, dash: [3, 3] }, { y: v.real, color: css("--ink"), width: 1.6 }, { y: v.model, color: css("--accent"), width: 1.6 }], xs, { xlabel: "", digits: 0 }); });
+      });
     }
   });
   const C = $("#recons"), recs = runs.flatMap(r => (r.reconstructions || []).map(x => ({ ...x, run: r.name || r.id })));
