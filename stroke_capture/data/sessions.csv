@@ -5,3 +5,4 @@ session_id,label,layer,start_iso,duration_s,n_samples,hz,n_strokes,ok_strokes,ok
 20261201_142958,cornice curl 01,EXISTING,2026-12-01T14:29:58,13.09,1179,90.1,0,0,0.0,ok,,1
 20261201_143451,cornice curl 01,EXISTING,2026-12-01T14:34:51,46.2,4159,90.0,14,14,2460.3,ok,,1
 20261201_151025,cornice curl 02,EXISTING,2026-12-01T15:10:25,30.79,2772,90.0,14,12,2436.6,ok,,1
+20261201_151123,cornice curl 03,EXISTING,2026-12-01T15:11:23,31.58,2843,90.0,12,11,2008.4,ok,,1
