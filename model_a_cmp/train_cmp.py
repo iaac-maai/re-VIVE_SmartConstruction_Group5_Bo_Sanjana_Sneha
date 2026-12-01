@@ -33,8 +33,8 @@ def read_names(root, ids):
     names = {}
     for p in glob.glob(os.path.join(root, "**", "label_names.txt"), recursive=True):
         for line in open(p, encoding="utf-8", errors="ignore"):
-            parts = line.strip().split(None, 1)
-            if len(parts) == 2 and parts[0].isdigit():
+            parts = line.split()  # "<id> <name> <extra number>": the id is the PNG pixel value
+            if len(parts) >= 2 and parts[0].isdigit():
                 names[int(parts[0])] = parts[1]
         break
     return [names.get(i, "class_%d" % i) for i in ids]
