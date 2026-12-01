@@ -437,6 +437,14 @@ view.training = app => {
       <span class="dot" style="background:var(--accent)"></span> train loss &nbsp; <span class="dot" style="background:var(--exit)"></span> validation loss</div>`;
     R.appendChild(d);
     const mt = r.metrics || {}; if (mt.epoch) lineChart($("canvas", d), [{ y: mt.train_loss || [], color: css("--accent") }, { y: mt.val_loss || [], color: css("--exit") }], mt.epoch);
+    const mm = mt.test_mae_model, mb = mt.test_mae_baseline;
+    if (mm && mb) {                                  // held-out error: model vs baseline (lower is better)
+      const t = document.createElement("table"); t.className = "kv"; t.style.marginTop = "10px";
+      t.innerHTML = `<tr><td><b>held-out error (MAE)</b></td><td><b>baseline</b></td><td><b>model</b></td></tr>` +
+        Object.keys(mm).map(k => { const better = mm[k] < mb[k];
+          return `<tr><td>${esc(k)}</td><td>${fmt(mb[k], 2)}</td><td style="color:${better ? "var(--ok)" : "var(--exit)"};font-weight:600">${fmt(mm[k], 2)} ${better ? "↓" : "↑"}</td></tr>`; }).join("");
+      d.appendChild(t);
+    }
   });
   const C = $("#recons"), recs = runs.flatMap(r => (r.reconstructions || []).map(x => ({ ...x, run: r.name || r.id })));
   if (!recs.length) C.innerHTML = `<div class="empty">No reconstructions yet. For each test image, the model writes
