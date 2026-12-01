@@ -27,6 +27,7 @@ Usage (from stroke_capture/):
     python experiment.py --name bigger --hidden 128 --notes "wider LSTM"
     python experiment.py --folds 3 --max-epochs 60       # quick check
     python experiment.py --name lstm_v2 --features shape # v2 inputs: + curvature, position, length
+    python experiment.py --name lstm_v3 --depth session  # v3: depth relative to each session
 Change one thing at a time and compare the score on the site.
 """
 import argparse
@@ -136,6 +137,9 @@ def main():
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--features", default="path", choices=sorted(FEATURES),
                     help="input channels: path = v1 (dx, dy); shape = + curvature, position, length")
+    ap.add_argument("--depth", default="absolute", choices=["absolute", "session"],
+                    help="session = depth relative to that session's median contact depth (removes the "
+                         "board-calibration offset, keeps where the hand presses harder or lighter)")
     ap.add_argument("--hidden", type=int, default=64)
     ap.add_argument("--layers", type=int, default=2)
     ap.add_argument("--dropout", type=float, default=0.2)
@@ -154,6 +158,10 @@ def main():
 
     X, Y, ids, sess = build_dataset(a.data)
     P = X                                                   # raw steps, for the example drawings
+    if a.depth == "session":
+        Y = Y.copy()
+        for sid in set(sess):
+            Y[sess == sid, :, 0] -= np.median(Y[sess == sid, :, 0])
     X = add_features(X, a.features)
     sessions = sorted(set(sess))
     folds = make_folds(sess, min(a.folds, len(sessions)))
@@ -218,7 +226,8 @@ def main():
                 "hidden": a.hidden, "layers": a.layers, "n_pts": X.shape[1]}, os.path.join(out, "model.pt"))
     cfg = {k: v for k, v in vars(a).items() if k != "data"}
     run = {"name": a.name, "date": dt.date.today().isoformat(),
-           "model": f"BiLSTM {a.layers}x{a.hidden}, [{', '.join(FEATURES[a.features])}] -> manner",
+           "model": f"BiLSTM {a.layers}x{a.hidden}, [{', '.join(FEATURES[a.features])}] -> manner"
+                    + (" (depth relative to session)" if a.depth == "session" else ""),
            "dataset": f"{len(X)} strokes, {len(sessions)} sessions",
            "notes": a.notes or "cross-validated by session, early stopping",
            "validation": f"{len(folds)}-fold cross-validation by session",

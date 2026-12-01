@@ -240,6 +240,61 @@ class PenPlayer {
   destroy() { this.pause(); this.ro.disconnect(); if (this.onPen3d) window.removeEventListener("pen3d", this.onPen3d); }
 }
 
+/* ---------- training results: score by run + skill per target (diverging from 0) ---------- */
+function resultCharts(host, runs, HEAD, LBL) {
+  if (!runs.length) return;
+  runs = [...runs].sort((a, b) => (a.id < b.id ? -1 : 1));          // in the order they were tried
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, at, txt) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; return e; };
+  const short = r => (r.name || r.id).replace(/^lstm_/, "").replace(/_/g, " ");
+  const limOf = vals => { const m = Math.max(...vals.map(Math.abs)) * 1.3, st = m > 0.3 ? 0.1 : 0.05; return Math.max(0.1, Math.ceil(m / st) * st); };
+  const pct = v => `${v > 0 ? "+" : v < 0 ? "\u2212" : ""}${Math.abs(100 * v).toFixed(0)}%`;
+  function chart(title, sub, rows, W, labelW, lim) {             // rows: [{label, v, dots, tip}]
+    const rowH = 30, top = 34, H = top + rows.length * rowH + 22, x0 = labelW, x1 = W - 46;
+    const X = v => x0 + (v + lim) / (2 * lim) * (x1 - x0), svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title });
+    svg.appendChild(el("text", { x: 0, y: 13, class: "h" }, title));
+    if (sub) svg.appendChild(el("text", { x: 0, y: 27 }, sub));
+    for (const g of [-lim, -lim / 2, lim / 2, lim]) svg.appendChild(el("line", { x1: X(g), x2: X(g), y1: top - 4, y2: H - 20, stroke: "var(--line)", "stroke-width": 1 }));
+    [-lim, 0, lim].forEach(g => svg.appendChild(el("text", { x: X(g), y: H - 6, "text-anchor": "middle" }, pct(g))));
+    rows.forEach((r, i) => {
+      const y = top + i * rowH, g = el("g", {}), v = r.v, bh = 14, yb = y + (rowH - bh) / 2;
+      g.appendChild(el("title", {}, r.tip));
+      g.appendChild(el("rect", { x: 0, y, width: W, height: rowH, fill: "transparent" }));          // hit target
+      g.appendChild(el("text", { x: labelW - 8, y: y + rowH / 2 + 4, "text-anchor": "end" }, r.label));
+      const xa = Math.min(X(0), X(v)), w = Math.max(1, Math.abs(X(v) - X(0)));
+      g.appendChild(el("rect", { class: "bar", x: xa, y: yb, width: w, height: bh, rx: 3, fill: v >= 0 ? "var(--better)" : "var(--worse)" }));
+      (r.dots || []).forEach(d => g.appendChild(el("circle", { cx: X(d), cy: y + rowH / 2, r: 3.2, fill: "var(--ink)", "fill-opacity": .55, stroke: "var(--panel)", "stroke-width": 1.5 })));
+      const inCol = r.dots && r.dots.length;            // with fold dots: value in a column on the right
+      g.appendChild(el("text", { class: "v", x: inCol ? x1 + 8 : v >= 0 ? X(v) + 6 : X(v) - 6, y: y + rowH / 2 + 4,
+        "text-anchor": inCol || v >= 0 ? "start" : "end" }, pct(v)));
+      svg.appendChild(g);
+    });
+    svg.appendChild(el("line", { x1: X(0), x2: X(0), y1: top - 6, y2: H - 18, stroke: "var(--muted)", "stroke-width": 1.5 }));
+    return svg;
+  }
+  const box = document.createElement("div"); box.className = "panel rchart"; box.style.marginBottom = "12px";
+  box.innerHTML = `<p class="lede" style="margin:0 0 10px">Bars right of the line (blue) beat the “average stroke” baseline on sessions the model never saw;
+    left (red) is worse. Dots are the 5 cross-validation folds: tight dots = a result you can trust, spread dots = it depends on which sessions were held out.</p>`;
+  box.appendChild(chart("Score by run", "mean skill on depth, speed and tilt, in the order the runs were tried",
+    runs.map(r => ({ label: short(r), v: r.score, tip: `${r.name}: score ${pct(r.score)}\n${r.notes || ""}` })), 760, 150,
+    limOf(runs.map(r => r.score))));
+  const tlim = limOf(runs.flatMap(r => HEAD.flatMap(k => [r.metrics.skill[k], ...(r.metrics.folds || []).map(f => f.skill[k])])));
+  const mult = document.createElement("div"); mult.className = "rmult"; mult.style.marginTop = "14px";
+  HEAD.forEach(k => {
+    const d = document.createElement("div");
+    d.appendChild(chart(`Skill on ${LBL[k]}`, k === "depth_mm" && runs.some(r => (r.config || {}).depth === "session") ? "v3 measures depth relative to each session" : "", runs.map(r => ({
+      label: short(r), v: r.metrics.skill[k], dots: (r.metrics.folds || []).map(f => f.skill[k]),
+      tip: `${r.name} · ${LBL[k]}: ${pct(r.metrics.skill[k])}\nfolds: ${(r.metrics.folds || []).map(f => pct(f.skill[k])).join(", ")}` })), 760, 150, tlim));
+    mult.appendChild(d);
+  });
+  box.appendChild(mult);
+  const tbl = document.createElement("details");
+  tbl.innerHTML = `<summary style="cursor:pointer;color:var(--muted);margin-top:10px">Show as table</summary><table class="kv"><tr><td><b>run</b></td><td><b>score</b></td>${HEAD.map(k => `<td><b>${LBL[k]}</b></td>`).join("")}</tr>` +
+    runs.map(r => `<tr><td>${esc(r.name)}</td><td>${pct(r.score)}</td>${HEAD.map(k => `<td>${pct(r.metrics.skill[k])}</td>`).join("")}</tr>`).join("") + "</table>";
+  box.appendChild(tbl);
+  host.appendChild(box);
+}
+
 /* ---------- small charts ---------- */
 function hist(host, title, vals, bins, unit) {
   const d = document.createElement("div"); d.className = "panel chart";
@@ -452,6 +507,7 @@ view.training = app => {
           <td style="color:var(--muted)">${esc(r.validation || "one held-out session (not comparable)")}</td></tr>`; }).join("") + `</table>`;
     R.appendChild(lb);
   }
+  resultCharts(R, runs.filter(r => r.validation), HEAD, LBL);
   runs.forEach(r => {
     const d = document.createElement("div"); d.className = "panel"; d.style.marginBottom = "12px";
     const sk = skillOf(r), sc = scoreOf(r), mt = r.metrics || {};
