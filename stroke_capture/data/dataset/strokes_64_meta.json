@@ -7,7 +7,7 @@
   "t_norm"
  ],
  "shape": [
-  686,
+  685,
   64,
   5
  ],
@@ -604,17 +604,6 @@
    "length_mm": 80.14,
    "duration_s": 0.692,
    "direction_deg": 61.6,
-   "quality": "ok"
-  },
-  {
-   "stroke_id": "20261201_151423_003",
-   "session_id": "20261201_151423",
-   "stroke_idx": 3,
-   "entry_x": 207.627,
-   "entry_y": -142.548,
-   "length_mm": 24.35,
-   "duration_s": 0.289,
-   "direction_deg": -156.5,
    "quality": "ok"
   },
   {
