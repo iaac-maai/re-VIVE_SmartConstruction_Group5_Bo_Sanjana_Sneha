@@ -26,6 +26,7 @@ Usage (from stroke_capture/):
     python experiment.py                                 # defaults, ~5 min on a laptop
     python experiment.py --name bigger --hidden 128 --notes "wider LSTM"
     python experiment.py --folds 3 --max-epochs 60       # quick check
+    python experiment.py --name lstm_v2 --features shape # v2 inputs: + curvature, position, length
 Change one thing at a time and compare the score on the site.
 """
 import argparse
@@ -42,6 +43,34 @@ from train_lstm import TARGETS, PathToManner, build_dataset, mae_per_target, rot
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HEADLINE = ["depth_mm", "speed_mm_s", "tilt_deg"]
+FEATURES = {
+    "path": ["dx", "dy"],                                              # model v1: just the steps
+    "shape": ["dx", "dy", "turn", "pos", "log_len"],                   # v2: + what an eye sees
+}
+
+
+def add_features(X, kind):
+    """Input channels. All extras are visible in a photo and do not change when the stroke
+    is rotated, so the rotation augmentation stays valid.
+      turn     signed turning angle at each point (curvature: tight curl vs straight line)
+      pos      position along the stroke, 0 at the start, 1 at the end
+      log_len  log of the stroke's total length (small flick vs long sweep), same for all points"""
+    if kind == "path":
+        return X
+    n, k, _ = X.shape
+    ang = np.arctan2(X[..., 1], X[..., 0])
+    turn = np.zeros((n, k), np.float32)
+    turn[:, 2:] = (np.diff(ang[:, 1:], axis=1) + np.pi) % (2 * np.pi) - np.pi   # skip the 0 first step
+    turn = np.clip(turn, -1.5, 1.5)
+    pos = np.broadcast_to(np.linspace(0, 1, k, dtype=np.float32), (n, k))
+    length = np.linalg.norm(X, axis=2).sum(1, keepdims=True)
+    log_len = np.broadcast_to(np.log(length + 1.0).astype(np.float32), (n, k))
+    return np.concatenate([X, turn[..., None], pos[..., None], log_len[..., None]], 2).astype(np.float32)
+
+
+def rotate_xy(x, rng):
+    """rotate_batch from train_lstm on the dx, dy channels; extra channels are unchanged."""
+    return torch.cat([rotate_batch(x[..., :2], rng), x[..., 2:]], -1) if x.shape[-1] > 2 else rotate_batch(x, rng)
 
 
 def make_folds(sess, k):
@@ -56,10 +85,12 @@ def make_folds(sess, k):
 
 def train_one(X, Y, tr, va, a, rng, log=None):
     """Train on rows tr, early-stop on rows va. Returns (model, x_std, y_mean, y_std, history)."""
-    xs = X[tr].reshape(-1, 2).std(0) + 1e-6
+    c = X.shape[2]
+    xs = X[tr].reshape(-1, c).std(0) + 1e-6
+    xm = X[tr].reshape(-1, c).mean(0); xm[:2] = 0          # steps keep their sign, extras are centred
     ym, ys = Y[tr].reshape(-1, Y.shape[2]).mean(0), Y[tr].reshape(-1, Y.shape[2]).std(0) + 1e-6
-    Xt, Yt = torch.tensor(X / xs), torch.tensor((Y - ym) / ys)
-    model = PathToManner(hidden=a.hidden, layers=a.layers, dropout=a.dropout)
+    Xt, Yt = torch.tensor((X - xm) / xs), torch.tensor((Y - ym) / ys)
+    model = PathToManner(n_in=c, hidden=a.hidden, layers=a.layers, dropout=a.dropout)
     opt = torch.optim.Adam(model.parameters(), lr=a.lr, weight_decay=a.weight_decay)
     loss_fn = nn.MSELoss()
     best, best_state, best_ep, hist = float("inf"), None, 0, {"epoch": [], "train_loss": [], "val_loss": []}
@@ -68,7 +99,7 @@ def train_one(X, Y, tr, va, a, rng, log=None):
         perm = rng.permutation(tr)
         for b in range(0, len(perm), a.batch):
             idx = perm[b:b + a.batch]
-            xb = rotate_batch(Xt[idx], rng) if a.augment else Xt[idx]
+            xb = rotate_xy(Xt[idx], rng) if a.augment else Xt[idx]
             opt.zero_grad(); loss = loss_fn(model(xb), Yt[idx]); loss.backward(); opt.step()
         if ep % a.eval_every == 0 or ep == 1:
             model.eval()
@@ -84,12 +115,13 @@ def train_one(X, Y, tr, va, a, rng, log=None):
     model.eval()
     if log:
         log(f"best epoch {best_ep} (stopped at {hist['epoch'][-1]}), val loss {best:.3f}")
-    return model, xs, ym, ys, hist, best_ep
+    return model, (xm, xs), ym, ys, hist, best_ep
 
 
 def predict(model, X, xs, ym, ys, rows):
+    xm, xsd = xs
     with torch.no_grad():
-        return model(torch.tensor(X[rows] / xs)).numpy() * ys + ym
+        return model(torch.tensor((X[rows] - xm) / xsd)).numpy() * ys + ym
 
 
 def skill(m, b):
@@ -102,6 +134,8 @@ def main():
     ap.add_argument("--name", default="lstm_cv", help="short run name shown on the site")
     ap.add_argument("--notes", default="", help="what you changed in this run")
     ap.add_argument("--folds", type=int, default=5)
+    ap.add_argument("--features", default="path", choices=sorted(FEATURES),
+                    help="input channels: path = v1 (dx, dy); shape = + curvature, position, length")
     ap.add_argument("--hidden", type=int, default=64)
     ap.add_argument("--layers", type=int, default=2)
     ap.add_argument("--dropout", type=float, default=0.2)
@@ -119,6 +153,8 @@ def main():
     t0 = time.time()
 
     X, Y, ids, sess = build_dataset(a.data)
+    P = X                                                   # raw steps, for the example drawings
+    X = add_features(X, a.features)
     sessions = sorted(set(sess))
     folds = make_folds(sess, min(a.folds, len(sessions)))
     if len(folds) < 2:
@@ -167,7 +203,7 @@ def main():
         if sess[i] in picked or len(examples) >= 6:
             continue
         picked.add(sess[i])
-        path = np.cumsum(X[i], 0)
+        path = np.cumsum(P[i], 0)
         ex = {"stroke_id": str(ids[i]), "session": str(sess[i]), "path": np.round(path, 1).tolist()}
         for j, t in enumerate(HEADLINE):
             ex[t] = {"real": np.round(Y[i, :, j], 2).tolist(), "model": np.round(pred_all[i, :, j], 2).tolist(),
@@ -177,11 +213,12 @@ def main():
     run_id = dt.datetime.now().strftime("%Y%m%d_%H%M%S") + "_" + a.name
     out = os.path.join(a.data, "training", "runs", run_id)
     os.makedirs(out, exist_ok=True)
-    torch.save({"state_dict": model.state_dict(), "x_std": xs, "y_mean": ym, "y_std": ys, "targets": TARGETS,
+    torch.save({"state_dict": model.state_dict(), "x_mean": xs[0], "x_std": xs[1], "features": FEATURES[a.features],
+                "y_mean": ym, "y_std": ys, "targets": TARGETS,
                 "hidden": a.hidden, "layers": a.layers, "n_pts": X.shape[1]}, os.path.join(out, "model.pt"))
     cfg = {k: v for k, v in vars(a).items() if k != "data"}
     run = {"name": a.name, "date": dt.date.today().isoformat(),
-           "model": f"BiLSTM {a.layers}x{a.hidden}, path [dx,dy] -> manner",
+           "model": f"BiLSTM {a.layers}x{a.hidden}, [{', '.join(FEATURES[a.features])}] -> manner",
            "dataset": f"{len(X)} strokes, {len(sessions)} sessions",
            "notes": a.notes or "cross-validated by session, early stopping",
            "validation": f"{len(folds)}-fold cross-validation by session",
