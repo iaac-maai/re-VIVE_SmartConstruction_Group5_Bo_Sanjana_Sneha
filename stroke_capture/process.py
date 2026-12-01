@@ -2,6 +2,7 @@
 
     python process.py sessions/20261130_160000/raw.jsonl
     python process.py raw.jsonl --board board.json --d-on 3 --d-off 8
+    python process.py raw.jsonl --relevel     # board drifted during the session (relevel.py)
 By default the board stored in the raw header is used.
 """
 import argparse
@@ -9,7 +10,10 @@ import gzip
 import json
 import os
 
+import numpy as np
+
 from board import Board
+from relevel import apply as apply_relevel, relevel_dz
 from strokes import Params, detect_strokes, to_export
 
 
@@ -82,6 +86,9 @@ def main():
     ap.add_argument("--layer", default=None)
     ap.add_argument("--flip-normal", action="store_true",
                     help="board 'up' side was wrong (tip depth hugely negative in the air): flip it")
+    ap.add_argument("--relevel", action="store_true",
+                    help="board drifted during the session (tip reads far below it while drawing): "
+                         "follow the real board surface over time (see relevel.py)")
     add_detection_args(ap)
     a = ap.parse_args()
     header, samples = read_raw(a.raw)
@@ -90,6 +97,13 @@ def main():
         board = board.flipped()
     header["board"] = board.to_dict()
     local = [dict(s, p=board.to_local(s["p"])) for s in samples]
+    if a.relevel:
+        rl = relevel_dz(local, board.extent)
+        header["board"]["relevel"] = rl
+        local = apply_relevel(local, rl)
+        if rl["dz"]:
+            tl = np.degrees(np.arctan(np.hypot(*rl["tilt"])))
+            print(f"relevel: board shifted {min(rl['dz']):+.1f} .. {max(rl['dz']):+.1f} mm, tilted {tl:.1f} deg")
     params = params_from_args(a)
     strokes, rejected = detect_strokes(local, params, a.layer or header.get("layer", "EXISTING"),
                                        board.extent)

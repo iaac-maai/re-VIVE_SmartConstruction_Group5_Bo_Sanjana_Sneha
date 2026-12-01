@@ -28,6 +28,7 @@ sys.path.insert(0, HERE)
 
 from board import Board  # noqa: E402
 from process import read_raw  # noqa: E402
+from relevel import apply as apply_relevel  # noqa: E402
 from vive import quat_to_mat  # noqa: E402
 
 DATA = os.path.join(HERE, "data")
@@ -48,6 +49,7 @@ def session_motion(folder, rate_hz):
     tip = meta.get("tip_offset_mm") or [0, 0, 0]
     tip_len = math.sqrt(sum(v * v for v in tip))
     _, samples = read_raw(os.path.join(folder, "raw.jsonl.gz"))
+    relevel = (meta.get("board") or {}).get("relevel")
     windows = [(s["entry"]["t"], s["exit"]["t"], s["id"]) for s in sj["strokes"]]
     cols = {k: [] for k in ("t", "x", "y", "z", "ax", "ay", "az", "rx", "ry", "rz", "k")}
     last_t, w = -1e9, 0
@@ -56,6 +58,8 @@ def session_motion(folder, rate_hz):
             continue
         last_t = s["t"]
         x, y, z = board.to_local(s["p"])
+        if relevel:
+            z = apply_relevel([{"t": s["t"], "p": [x, y, z]}], relevel)[0]["p"][2]
         R = quat_to_mat(s["q"])
         if tip_len > 1:   # tip -> tracker direction = -R * tip
             a = [-sum(R[r][c] * tip[c] for c in range(3)) / tip_len for r in range(3)]
