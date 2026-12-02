@@ -275,6 +275,7 @@ def cmd_add(a):
         add_session(con, f)
     cmd_stats(a, con)
     con.close()
+    cmd_csv()          # keep sessions.csv in step: training reads its status column
 
 
 def cmd_exclude(a):
@@ -284,6 +285,7 @@ def cmd_exclude(a):
     status = "ok" if a.include else "excluded"
     add_session(con, os.path.join(SESS, a.session), status, None if a.include else a.note)
     con.close()
+    cmd_csv()
 
 
 def cmd_stats(a, con=None):
