@@ -9,14 +9,14 @@
   "tilt": 9.15
  },
  "mae_B_model_guessed_direction": {
-  "depth": 1.41,
-  "speed": 103.45,
-  "tilt": 8.79
+  "depth": 1.65,
+  "speed": 105.96,
+  "tilt": 13.39
  },
  "mae_B_model_true_direction": {
-  "depth": 1.59,
-  "speed": 86.48,
-  "tilt": 11.7
+  "depth": 1.61,
+  "speed": 113.24,
+  "tilt": 12.94
  },
  "units": {
   "depth": "mm",

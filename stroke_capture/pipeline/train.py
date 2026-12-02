@@ -76,11 +76,25 @@ def batchify(strokes, ym=None, ys=None):
     M = np.zeros((len(strokes), T), np.float32)
     for i, s in enumerate(strokes):
         n = L[i]
-        X[i, :n] = c.shape_features(s["pts"])
+        X[i, :n] = s["feat"] if "feat" in s else c.shape_features(s["pts"])
         y = s["pts"][:, TI]
         Y[i, :n] = (y - ym) / ys if ym is not None else y
         M[i, :n] = 1
     return torch.tensor(X), torch.tensor(Y), torch.tensor(M), torch.tensor(L)
+
+
+MAX_TRAIN_PTS = 256        # 512 mm at 2 mm per point: plenty of context for one point's manner
+torch.set_num_threads(min(4, torch.get_num_threads()))   # more threads fight Parallels/other apps
+
+
+def crop(s, feat, rng):
+    """Training window of at most MAX_TRAIN_PTS points.  Features come from the whole stroke
+    (they hold position along the stroke and its total length), then are cut with the points."""
+    n = len(s["pts"])
+    if n <= MAX_TRAIN_PTS:
+        return dict(s, feat=feat)
+    a = int(rng.integers(0, n - MAX_TRAIN_PTS + 1))
+    return dict(s, pts=s["pts"][a:a + MAX_TRAIN_PTS], feat=feat[a:a + MAX_TRAIN_PTS])
 
 
 def train_model(train_strokes, epochs, hidden, lr, seed, log_every=0):
@@ -91,12 +105,17 @@ def train_model(train_strokes, epochs, hidden, lr, seed, log_every=0):
     model = MannerLSTM(hidden)
     opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-4)
     curve = {"epoch": [], "train_loss": []}
+    feats = [c.shape_features(s["pts"]) for s in train_strokes]
+    lens = np.array([len(s["pts"]) for s in train_strokes])
     for ep in range(1, epochs + 1):
         model.train()
-        order = rng.permutation(len(train_strokes))
+        # Speed: batch strokes of similar length together (the LSTM steps through every padded
+        # point, so one long stroke made the whole batch slow) and shuffle the batches.
+        order = np.argsort(np.minimum(lens, MAX_TRAIN_PTS) + rng.uniform(0, 8, len(lens)))
+        batches = [order[b:b + 16] for b in range(0, len(order), 16)]
         tot = 0.0
-        for b in range(0, len(order), 16):
-            batch = [train_strokes[i] for i in order[b:b + 16]]
+        for bi in rng.permutation(len(batches)):
+            batch = [crop(train_strokes[i], feats[i], rng) for i in batches[bi]]
             X, Y, M, L = batchify(batch, ym, ys)
             opt.zero_grad()
             loss = (((model(X, L) - Y) ** 2).mean(-1) * M).sum() / M.sum()
