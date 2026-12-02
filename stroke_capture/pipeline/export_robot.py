@@ -5,8 +5,10 @@ export_robot.py - strokes (with manner) -> files for Grasshopper / the robot, an
 1) <name>_robot.csv  one row per robot target, in drawing order, pen-up moves included:
      stroke, i, kind, x, y, z, nx, ny, nz, speed_mm_s, t_s
    x, y        target on the board (mm, board frame from calibrate_board.py)
-   z           tip height (mm): drawing rows use the recorded/predicted depth, clamped at
-               --max-press so a stiff pen holder is never driven far into the board;
+   z           tip height (mm): drawing rows use the recorded/predicted depth, kept between
+               -max-press (a stiff pen holder is never driven far into the board) and
+               -min-press (the tip always touches: recordings read up to +2 mm while drawing
+               because of calibration error, so the model can predict "drawing" above z = 0);
                travel rows hover at --hover
    nx, ny, nz  TOOL DIRECTION as a unit vector pointing from the pen top DOWN to the tip
                (= minus the pen axis). Build each robot plane in Grasshopper with this as Z.
@@ -30,7 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as c  # noqa: E402
 
 
-def robot_rows(strokes, hover=20.0, max_press=3.0, travel_speed=150.0):
+def robot_rows(strokes, hover=20.0, max_press=3.0, travel_speed=150.0, min_press=0.5):
     rows = []
     strokes = sorted(strokes, key=lambda s: s.get("order", 0))
     prev = None
@@ -45,7 +47,7 @@ def robot_rows(strokes, hover=20.0, max_press=3.0, travel_speed=150.0):
         else:
             rows.append([k, -1, "travel", start[0], start[1], hover, 0, 0, -1, travel_speed, None])
         for i in range(len(p)):
-            z = max(float(p[i, c.C["depth"]]), -max_press)
+            z = min(max(float(p[i, c.C["depth"]]), -max_press), -min_press)
             rows.append([k, i, "draw", p[i, 0], p[i, 1], z, -ax[i], -ay[i], -az[i],
                          float(p[i, c.C["speed"]]), float(p[i, c.C["t"]])])
         prev = p[-1]
@@ -82,9 +84,13 @@ def main():
     ap.add_argument("--hover", type=float, default=20.0)
     ap.add_argument("--max-press", type=float, default=3.0)
     ap.add_argument("--travel-speed", type=float, default=150.0)
+    ap.add_argument("--min-press", type=float, default=0.5,
+                    help="every drawing target is at least this far into the board (mm)")
     a = ap.parse_args()
+    if not 0 <= a.min_press <= a.max_press:
+        raise SystemExit("need 0 <= --min-press <= --max-press")
     S, meta = c.load_strokes(a.strokes)
-    rows = robot_rows(S, a.hover, a.max_press, a.travel_speed)
+    rows = robot_rows(S, a.hover, a.max_press, a.travel_speed, a.min_press)
     write_csv(f"{a.name}_robot.csv", rows)
     write_recon(f"{a.name}_recon.json", S, a.name, a.image, meta.get("extent"))
     print(f"Wrote {a.name}_robot.csv ({len(rows)} targets) and {a.name}_recon.json")
