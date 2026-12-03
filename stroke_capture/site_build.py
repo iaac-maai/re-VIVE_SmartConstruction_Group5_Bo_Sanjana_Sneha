@@ -10,6 +10,7 @@ Output:
                                            height above the board, pen axis + roll, stroke id)
   site/pen_model.json                      the Vive pen mesh (export_pen_model.py, from Rhino)
   site/data/training.json                  training runs + reconstructions (see README)
+  site/data/ai.json, site/data/ai/         results of the AI steps (stroke_capture/ai/results) + pictures
   site/data/training/...                   images referenced by training.json
 The GitHub Actions workflow .github/workflows/pages.yml runs this on every push.
 """
@@ -120,6 +121,61 @@ def training_data(out_dir):
     return {"dataset": dataset, "runs": runs}
 
 
+def ai_data(out_dir):
+    """Results of the AI steps (ai/results/*.json) + their pictures, for the AI page."""
+    A = os.path.join(HERE, "ai")
+    if not os.path.isdir(A):
+        return None
+    dst = os.path.join(out_dir, "ai")
+    os.makedirs(dst, exist_ok=True)
+
+    def load(*p):
+        f = os.path.join(A, *p)
+        return json.load(open(f)) if os.path.exists(f) else None
+
+    def img(*p):
+        f = os.path.join(A, *p)
+        if not os.path.exists(f):
+            return None
+        name = "_".join(p[-2:]) if len(p) > 1 else p[0]
+        shutil.copy2(f, os.path.join(dst, name))
+        return f"data/ai/{name}"
+
+    order = load("results", "order_eval.json")
+    photo = load("results", "photo_split_eval.json")
+    sim = load("results", "sim_experiment.json")
+    facade = load("results", "facade_demo", "elements.json")
+    sheets = []
+    for code, title in (("H1", "House"), ("H2", "Straight lines and corners"), ("C1", "Cornice profiles"),
+                        ("C2", "Cornice ornaments"), ("W1", "Windows and arches"), ("B1", "Balustrade"),
+                        ("R1", "Rosettes and curls"), ("T1", "Hatching and fills")):
+        src = img("sheets", f"{code}.png")
+        if src:
+            sheets.append({"code": code, "title": title, "img": src})
+    pdf = os.path.join(A, "sheets", "drawing_sheets.pdf")
+    if os.path.exists(pdf):
+        shutil.copy2(pdf, os.path.join(dst, "drawing_sheets.pdf"))
+    return {
+        "order": order and {"summary": order["summary"], "weights": order.get("weights"),
+                            "n_drawings": len(order.get("per_drawing", [])),
+                            "n_strokes": sum(r["n"] for r in order.get("per_drawing", []))},
+        "photo": photo and {"summary": photo["summary"],
+                            "n_recorded": sum(v["recorded"] for v in photo["pieces"].values()),
+                            "n_pieces": sum(v["split"] for v in photo["pieces"].values()),
+                            "n_joined": sum(v["joined"] for v in photo["pieces"].values())},
+        "sim": sim and {"summary": sim["summary"], "n_real": sim["n_real"], "n_sim": sim["n_sim"],
+                        "people": sim["config"].get("sim_people")},
+        "facade": facade and {"elements": facade["elements"], "img": img("results", "facade_demo", "elements.png")},
+        "compare": [x for x in (
+            {"img": img("results", "compare_test", "house_B_model_render_compare.png"),
+             "caption": "House drawn by the model vs original: 0.13 mm line distance, 98.7% covered, lines 2x too wide"},
+            {"img": img("results", "compare_test", "shift3.png"),
+             "caption": "The same drawing shifted 3 mm: 1.26 mm line distance, only 58% covered"}) if x["img"]],
+        "sheets": sheets,
+        "sheets_pdf": "data/ai/drawing_sheets.pdf" if os.path.exists(pdf) else None,
+    }
+
+
 def build():
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
@@ -162,6 +218,8 @@ def build():
     json.dump({"sessions": sessions, "strokes": strokes}, open(os.path.join(OUT, "data", "index.json"), "w"),
               separators=(",", ":"))
     json.dump(training_data(os.path.join(OUT, "data")), open(os.path.join(OUT, "data", "training.json"), "w"),
+              separators=(",", ":"))
+    json.dump(ai_data(os.path.join(OUT, "data")), open(os.path.join(OUT, "data", "ai.json"), "w"),
               separators=(",", ":"))
     open(os.path.join(OUT, ".nojekyll"), "w").close()
     print(f"site built: {len(sessions)} sessions, {len(strokes)} strokes, motion {total / 1e6:.2f} MB -> {OUT}")

@@ -570,12 +570,91 @@ view.training = app => {
 };
 const extraPlayers = [];
 
+/* ---------- AI: the system around the model (data/ai.json from stroke_capture/ai/results) ---------- */
+let AI = null;
+view.ai = async app => {
+  if (AI === null) AI = await fetch("data/ai.json").then(r => r.ok ? r.json() : false).catch(() => false);
+  const P = v => v == null ? "–" : `${(100 * v).toFixed(1)}%`;
+  const S = v => v == null || !isFinite(v) ? "–" : `${v >= 0 ? "+" : ""}${(100 * v).toFixed(0)}%`;
+  const T = v => v == null ? "–" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}`;
+  const stages = [
+    ["Perceive", "Facade photo → elements", "learned · Sanjana's DeepLabV3", "training script ready, not trained yet"],
+    ["See lines", "Element → strokes", "image processing (not AI)", "works on drawings"],
+    ["Decide", "Which stroke next, from which end", "learned · next-stroke policy", "beats the rule on recorded strokes"],
+    ["Generate", "How each stroke is drawn", "learned · BiLSTM", "speed beats the baseline; pressure, tilt not yet"],
+    ["Act", "Robot draws", "designed · robot CSV + safety limits", "not run on the robot yet"],
+    ["Evaluate", "Robot vs original", "measurement", "tested on renderings"]];
+  app.innerHTML = `<h2>Why this is AI, not just a trained model</h2>
+    <p class="lede">A trained model is one function: input → output. re:VIVE <b>perceives</b> a facade photo, <b>decides</b> what to draw
+      and in what order, <b>generates</b> the hand movement for each stroke, <b>acts</b> through a robot and <b>checks its own result</b>
+      against the original. Every step that needs judgement is learned from recorded human drawing (learning from demonstration)
+      and tested on drawings it has never seen. When a learned step doesn't beat a simple rule, we say so.</p>
+    <section class="cards">${stages.map(([k, t, how, st]) => `<div class="card"><div class="k">${k}</div>
+      <div style="font-weight:650;margin:2px 0 4px">${t}</div><div class="k">${how}</div><div class="k" style="margin-top:4px;color:var(--ink)">${st}</div></div>`).join("")}</section>
+    <div id="ai-body"></div>`;
+  const B = $("#ai-body");
+  if (!AI) { B.innerHTML = `<div class="empty">No AI results yet: run the scripts in <code>stroke_capture/ai/</code> (see ai/README.md).</div>`; return; }
+  const sec = (title, lede, html) => { const d = document.createElement("div"); d.className = "panel"; d.style.marginBottom = "14px";
+    d.innerHTML = `<h3>${title}</h3>${lede ? `<p class="lede" style="margin:0 0 10px">${lede}</p>` : ""}${html}`; B.appendChild(d); return d; };
+  const table = (head, rows, hiRow) => `<table class="kv"><tr>${head.map(h => `<td><b>${h}</b></td>`).join("")}</tr>${rows.map((r, ri) =>
+    `<tr>${r.map((c, i) => `<td${ri === hiRow && i > 0 ? ' style="font-weight:700"' : ""}>${c}</td>`).join("")}</tr>`).join("")}</table>`;
+
+  if (AI.order) {
+    const s = AI.order.summary, rows = [["rule (top-left, upper end first)", s.rule], ["nearest stroke next", s.nearest], ["learned model", s.model]];
+    sec("Decide: drawing order and direction", `A photo shows the lines, not which came first or which end the pen started from. Our recordings do, so this is learned.
+      Tested by leaving one drawing out (${AI.order.n_drawings} recorded drawings, ${AI.order.n_strokes} strokes).`,
+      table(["order by", "direction right", "next stroke right", "whole-order agreement (tau)"],
+        rows.map(([n, r]) => [n, P(r.direction_right), P(r.next_right), T(r.order_tau)]), 2) +
+      `<p class="lede" style="margin:10px 0 0">Strongest learned cues: the pen starts where a stroke bends most (curls start at the centre), it continues next to the last stroke, long strokes come later.
+      Nobody predicts the whole order well yet (tau ≈ 0).</p>`);
+  }
+  if (AI.photo) {
+    const s = AI.photo.summary.split, j = AI.photo.summary.joined;
+    const rows = [["rule", s.rule], ["nearest stroke", s.nearest], ["model trained on whole strokes", s.model_whole], ["model trained on photo pieces", s.model_pieces], ["… with pieces joined", j.model_pieces]];
+    sec("Decide, on a photo: training on the pieces a photo gives", `In use, the model gets the lines traced from a photo, which breaks them into pieces
+      (${AI.photo.n_recorded} recorded strokes → ${AI.photo.n_pieces} pieces). So every recorded drawing was rendered, traced like a photo, and the model trained on the pieces.`,
+      table(["order by", "direction right", "next stroke right", "tau"], rows.map(([n, r]) => [n, P(r.direction_right), P(r.next_right), T(r.order_tau)]), 3) +
+      `<p class="lede" style="margin:10px 0 0"><b>Result:</b> training on pieces improves the next-stroke guess (31% → 35%), but direction on pieces stays at about 50%
+      for every method: a piece cut out of a line doesn't show where the pen started. Joining pieces doesn't help, because dense fills and hatching shatter into
+      fragments. Next: use the ink width at each end of a line.</p>`);
+  }
+  if (AI.sim) {
+    const s = AI.sim.summary, ks = [["real only", "real"], ["real + simulated, mixed", "mixed"], ["pre-train on simulated, then real", "pretrain"]];
+    const tg = Object.keys(s.real.skill), nm = { depth: "pressure (depth)", speed: "speed", tilt: "tilt" };
+    sec("Do simulated strokes help? (measured, not assumed)", `${AI.sim.n_real} real strokes + ${AI.sim.n_sim} simulated strokes from ${AI.sim.people} synthetic “people”.
+      Scored only on real sessions the model never saw. Skill = how much smaller the error is than “every stroke drawn the average way”; above 0 = better.
+      In brackets: lowest to highest of the 5 test groups.`,
+      table(["trained on", ...tg.map(t => nm[t] || t), "score"], ks.map(([n, k]) => [n, ...tg.map(t => {
+        const f = s[k].skill_folds?.[t] || []; return `${S(s[k].skill[t])}${f.length ? ` <span style="color:var(--muted);font-weight:400">(${S(Math.min(...f))} to ${S(Math.max(...f))})</span>` : ""}`; }), S(s[k].score)])) +
+      `<p class="lede" style="margin:10px 0 0"><b>Result: no clear gain.</b> The differences are much smaller than the spread between test groups.
+      Speed is learned in every setup; pressure and tilt aren't. Simulated strokes teach the rules we wrote, not the restorer's hand, so they don't replace recording.</p>`);
+  }
+  if (AI.sheets && AI.sheets.length) {
+    sec("Data design: drawing sheets", `The model only knows what it has seen, and our recordings were mostly curls and fills. These 8 sheets of facade motifs are
+      traced on the board, so every stroke is still a real hand.${AI.sheets_pdf ? ` <a href="${esc(AI.sheets_pdf)}">Printable PDF</a>.` : ""}`,
+      `<div class="grid">${AI.sheets.map(x => `<figure style="margin:0"><img src="${esc(x.img)}" alt="${esc(x.title)}" style="width:100%;background:#fff;border:1px solid var(--line);border-radius:8px">
+        <figcaption style="font-size:12px;color:var(--muted)">${esc(x.code)} · ${esc(x.title)}</figcaption></figure>`).join("")}</div>`);
+  }
+  if (AI.facade && AI.facade.img) {
+    sec("Perceive: from a facade photo to elements", `Each element the segmentation finds (cornice, window, sill, door) becomes its own set of strokes, put in order
+      by the learned model. Tested on a synthetic facade only: real photos need Sanjana's model to be trained.`,
+      `<img src="${esc(AI.facade.img)}" alt="facade elements" style="width:100%;background:#fff;border-radius:8px">
+       <p class="lede" style="margin:8px 0 0">${AI.facade.elements.map(e => `${esc(e.name)}: ${e.n_strokes} strokes`).join(" · ")}</p>`);
+  }
+  if (AI.compare && AI.compare.length) {
+    sec("Evaluate: robot drawing vs original", `The robot's drawing is photographed and compared with the original on the same mm grid. This scores the whole system,
+      not one model. Dark = both, blue = missed, red = extra. Tested on renderings until the robot has drawn.`,
+      `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">${AI.compare.map(x => `<figure style="margin:0"><img src="${esc(x.img)}" alt="" style="width:100%;background:#fff;border:1px solid var(--line);border-radius:8px">
+        <figcaption style="font-size:12px;color:var(--muted)">${esc(x.caption)}</figcaption></figure>`).join("")}</div>`);
+  }
+};
+
 /* ---------- router ---------- */
 async function route() {
   if (current) { current.destroy(); current = null; }
   extraPlayers.splice(0).forEach(p => p.destroy());
   const parts = location.hash.replace(/^#\/?/, "").split("/"), app = $("#app");
-  const tab = { "": "overview", strokes: "strokes", stroke: "strokes", drawings: "drawings", drawing: "drawings", training: "training" }[parts[0]] || "overview";
+  const tab = { "": "overview", strokes: "strokes", stroke: "strokes", drawings: "drawings", drawing: "drawings", training: "training", ai: "ai" }[parts[0]] || "overview";
   document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
   window.scrollTo(0, 0);
   const name = { "": "overview", stroke: "stroke", drawing: "drawing" }[parts[0]] ?? parts[0];
