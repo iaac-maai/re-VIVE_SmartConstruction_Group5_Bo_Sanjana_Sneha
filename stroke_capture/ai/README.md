@@ -43,7 +43,7 @@ simple non-AI rule on unseen data, and it's reported as worse when it doesn't.
 | Perceive: lines of that part | `facade_elements.py`, `pipeline/photo_to_strokes.py` | classical image processing (edges, skeleton) | — | works on drawings; facade photos tested on a synthetic facade only |
 | Decide: order + direction | `order_model.py` | **learned** (next-stroke policy) | our recordings | **beats the rule** on direction (see results) |
 | Generate: how each stroke is drawn | `pipeline/train.py` | **learned** (BiLSTM) | our recordings | speed beats the baseline; depth and tilt not yet |
-| Pre-training on synthetic hands | `sim_experiment.py` | experiment | `pipeline/simulate.py` | see results |
+| Pre-training on synthetic hands | `sim_experiment.py` | experiment | `pipeline/simulate.py` | no clear gain (see results) |
 | Act | `pipeline/export_robot.py` + `gh_read_strokes.py` | designed | — | CSV ready; not run on the robot yet |
 | Evaluate | `compare_result.py` | measurement | — | tested on renderings; needs a robot photo |
 
@@ -104,7 +104,32 @@ python pipeline/photo_to_strokes.py sheet.jpg ... --join --order-model ai/models
 - **Fix 2, fewer pieces:** `--join` joins pieces whose ends meet and that run on smoothly, as one pen
   stroke would. Sharp turns (a hairpin) are left apart, because a photo can't tell them from two strokes.
 - **How it's tested:** leave one drawing out, scored on the pieces of the held-out drawing: rule, nearest,
-  model trained on whole strokes, model trained on pieces. Results: running; will be added here.
+  model trained on whole strokes, model trained on pieces.
+
+**Results** (17 drawings, 977 recorded strokes traced into 2032 pieces, weighted by pieces):
+
+| traced as | order by | direction right | next stroke right | order agreement (tau) |
+|---|---|---|---|---|
+| pieces | rule (top-left) | 47.4% | 4.9% | **+0.23** |
+| pieces | nearest stroke | 48.7% | 27.4% | +0.02 |
+| pieces | model trained on whole strokes | 50.0% | 31.0% | +0.10 |
+| pieces | **model trained on pieces (fix 1)** | 50.2% | **34.8%** | +0.17 |
+| joined (fix 2) | model trained on pieces | 49.2% | 34.6% | +0.12 |
+
+What this tells us:
+- **Fix 1 helps the order:** training on pieces raises "next stroke right" from 31% to 35%
+  (nearest-stroke rule: 27%), and whole-order agreement from +0.10 to +0.17.
+- **Fix 1 doesn't fix direction:** on photo pieces every method is at about 50%, a coin flip. The
+  shape of a piece alone doesn't show which end the pen started from. The 64% on whole strokes
+  came from cues (a curl starts at its centre) that a piece cut out of a line no longer has.
+- **Fix 2 doesn't help on our drawings:** a photo has about twice as many pieces as there were strokes,
+  mostly because dense fills and hatching overlap into solid ink that tracing shatters (one fill
+  drawing: 927 pieces, 695 of them under 10 mm). Joining merges those fragments, but they are not
+  whole pen strokes. `--join` stays off by default.
+- **The rule keeps the best whole order** (+0.23): drawings go roughly top to bottom.
+- **Next:** direction needs information the shape doesn't have. On a real photo, the ink is often
+  heavier where the pen lands and thinner where it lifts off. Add the line width at each end as a
+  feature, and trace fills as regions instead of as lines.
 
 ### 3. From a facade photo to strokes per element
 ```
@@ -164,8 +189,23 @@ What these numbers mean:
 - **Whole order:** nobody predicts the full order well (tau ≈ 0). Errors early in a drawing push
   everything after them out of place. That's the honest limit today.
 
-### Simulated strokes (`sim_experiment.py`)
-Running; results will be added here.
+### Simulated strokes (`sim_experiment.py`, 5 groups of unseen real sessions)
+977 real strokes, plus 640 simulated strokes from 8 synthetic "people" (`pipeline/simulate.py`).
+Skill = how much smaller the error is than "every stroke drawn the average way"; above 0 = better.
+
+| trained on | pressure (depth) | speed | tilt | score |
+|---|---|---|---|---|
+| real only | -27% | +24% | -6% | -3.0% |
+| real + simulated, mixed | -18% | +23% | -10% | **-1.4%** |
+| pre-train on simulated, then real | -22% | **+25%** | -12% | -2.8% |
+
+What this tells us:
+- **No clear gain.** Mixing gives the best score (-1.4% vs -3.0%), but the five test groups differ far
+  more than that (pressure for the mixed model ranges from -45% to +17%). It's within the noise.
+- **Speed is learned in every setup** (about +24%). Pressure and tilt aren't, with or without
+  simulated strokes.
+- **Conclusion:** simulated strokes from textbook hand rules don't replace recording. They teach the
+  rules we wrote, not the restorer's hand. More *varied real* recording (the drawing sheets) is the next step.
 
 ### The learned order inside the full pipeline (`run_demo.py --learned-order`, one unseen drawing)
 - The drawing (session 20261201_143451) was left out of the order model's training.
@@ -173,11 +213,12 @@ Running; results will be added here.
   found). On those pieces the learned direction was right **7 of 18** times; the rule got **11 of 18**.
 - **Why it's worse here:** the model learned from whole recorded strokes, and photo pieces start and
   end in different places, so cues like "starts where it bends" point the wrong way.
-- **Next:** train the order model on photo-split versions of the recorded drawings, so it learns
-  from the same kind of input it receives in the pipeline.
+- **Tried next:** training on photo-split versions of the drawings (step 2b). It improved the order
+  but not the direction, which stays at about 50% on photo pieces.
 - Results: `ai/results/demo_143451_learned_order/metrics.json`.
 
 ## Known limits (say these out loud)
+- **Direction from a photo:** about 50% on traced pieces, whatever the method (step 2b).
 - **Facade photos:** Sanjana's model is not trained yet, and `facade_elements.py` was tested only on
   a synthetic facade.
 - **Edges aren't strokes:** on real photos, edges include shadows and texture. A restorer would leave
