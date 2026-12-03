@@ -1,0 +1,102 @@
+{
+ "photo": "/Users/snehashenoy/Downloads/re-VIVE_SmartConstruction_Group5_Bo_Sanjana_Sneha/stroke_capture/ai/results/facade_demo/facade.png",
+ "elements": [
+  {
+   "name": "cornice_1",
+   "class": "cornice",
+   "box_px": [
+    54,
+    127,
+    0,
+    900
+   ],
+   "n_strokes": 28,
+   "strokes_file": "cornice_1_strokes.json"
+  },
+  {
+   "name": "window_1",
+   "class": "window",
+   "box_px": [
+    181,
+    440,
+    78,
+    233
+   ],
+   "n_strokes": 8,
+   "strokes_file": "window_1_strokes.json"
+  },
+  {
+   "name": "window_2",
+   "class": "window",
+   "box_px": [
+    181,
+    440,
+    378,
+    533
+   ],
+   "n_strokes": 8,
+   "strokes_file": "window_2_strokes.json"
+  },
+  {
+   "name": "window_3",
+   "class": "window",
+   "box_px": [
+    181,
+    440,
+    678,
+    833
+   ],
+   "n_strokes": 8,
+   "strokes_file": "window_3_strokes.json"
+  },
+  {
+   "name": "door_1",
+   "class": "door",
+   "box_px": [
+    434,
+    700,
+    378,
+    533
+   ],
+   "n_strokes": 2,
+   "strokes_file": "door_1_strokes.json"
+  },
+  {
+   "name": "sill_1",
+   "class": "sill",
+   "box_px": [
+    422,
+    449,
+    61,
+    250
+   ],
+   "n_strokes": 4,
+   "strokes_file": "sill_1_strokes.json"
+  },
+  {
+   "name": "sill_2",
+   "class": "sill",
+   "box_px": [
+    422,
+    449,
+    361,
+    550
+   ],
+   "n_strokes": 4,
+   "strokes_file": "sill_2_strokes.json"
+  },
+  {
+   "name": "sill_3",
+   "class": "sill",
+   "box_px": [
+    422,
+    449,
+    661,
+    850
+   ],
+   "n_strokes": 4,
+   "strokes_file": "sill_3_strokes.json"
+  }
+ ],
+ "ordered_by": "order model"
+}

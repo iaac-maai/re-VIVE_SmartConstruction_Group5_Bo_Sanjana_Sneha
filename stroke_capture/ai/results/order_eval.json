@@ -1,0 +1,358 @@
+{
+ "summary": {
+  "rule": {
+   "direction_right": 0.4216990788126919,
+   "next_right": 0.09825997952917093,
+   "order_tau": 0.06700064397436649
+  },
+  "nearest": {
+   "direction_right": 0.5005117707267144,
+   "next_right": 0.32446264073694986,
+   "order_tau": 0.025642341353312677
+  },
+  "model": {
+   "direction_right": 0.6356192425793245,
+   "next_right": 0.3295803480040942,
+   "order_tau": 0.0038740853531184726
+  }
+ },
+ "per_drawing": [
+  {
+   "session": "20261130_155547",
+   "n": 9,
+   "rule": {
+    "direction_right": 0.4444444444444444,
+    "order_tau": -0.2777777777777778,
+    "next_right": 0.2222222222222222
+   },
+   "nearest": {
+    "direction_right": 0.4444444444444444,
+    "order_tau": -0.33333333333333337,
+    "next_right": 0.2222222222222222
+   },
+   "model": {
+    "direction_right": 0.6666666666666666,
+    "order_tau": -0.16666666666666663,
+    "next_right": 0.2222222222222222
+   }
+  },
+  {
+   "session": "20261130_160824",
+   "n": 8,
+   "rule": {
+    "direction_right": 0.5,
+    "order_tau": 0.3571428571428572,
+    "next_right": 0.375
+   },
+   "nearest": {
+    "direction_right": 0.375,
+    "order_tau": 0.1428571428571428,
+    "next_right": 0.375
+   },
+   "model": {
+    "direction_right": 0.5,
+    "order_tau": 0.1428571428571428,
+    "next_right": 0.25
+   }
+  },
+  {
+   "session": "20261201_143451",
+   "n": 14,
+   "rule": {
+    "direction_right": 0.6428571428571429,
+    "order_tau": -0.9120879120879121,
+    "next_right": 0.14285714285714285
+   },
+   "nearest": {
+    "direction_right": 0.42857142857142855,
+    "order_tau": 0.01098901098901095,
+    "next_right": 0.9285714285714286
+   },
+   "model": {
+    "direction_right": 0.8571428571428571,
+    "order_tau": -0.05494505494505497,
+    "next_right": 0.9285714285714286
+   }
+  },
+  {
+   "session": "20261201_151025",
+   "n": 10,
+   "rule": {
+    "direction_right": 0.5,
+    "order_tau": -0.9111111111111111,
+    "next_right": 0.1
+   },
+   "nearest": {
+    "direction_right": 1.0,
+    "order_tau": -1.0,
+    "next_right": 0.9
+   },
+   "model": {
+    "direction_right": 0.8,
+    "order_tau": -1.0,
+    "next_right": 0.9
+   }
+  },
+  {
+   "session": "20261201_151123",
+   "n": 11,
+   "rule": {
+    "direction_right": 0.45454545454545453,
+    "order_tau": 1.0,
+    "next_right": 1.0
+   },
+   "nearest": {
+    "direction_right": 0.0,
+    "order_tau": 1.0,
+    "next_right": 1.0
+   },
+   "model": {
+    "direction_right": 0.0,
+    "order_tau": 1.0,
+    "next_right": 1.0
+   }
+  },
+  {
+   "session": "20261201_151529",
+   "n": 14,
+   "rule": {
+    "direction_right": 0.5,
+    "order_tau": 0.6043956043956045,
+    "next_right": 0.35714285714285715
+   },
+   "nearest": {
+    "direction_right": 0.5714285714285714,
+    "order_tau": 0.4945054945054945,
+    "next_right": 0.6428571428571429
+   },
+   "model": {
+    "direction_right": 0.7142857142857143,
+    "order_tau": 0.7142857142857142,
+    "next_right": 0.8571428571428571
+   }
+  },
+  {
+   "session": "20261201_151634",
+   "n": 26,
+   "rule": {
+    "direction_right": 0.11538461538461539,
+    "order_tau": -0.7415384615384615,
+    "next_right": 0.038461538461538464
+   },
+   "nearest": {
+    "direction_right": 0.34615384615384615,
+    "order_tau": -0.0953846153846154,
+    "next_right": 0.8076923076923077
+   },
+   "model": {
+    "direction_right": 0.5769230769230769,
+    "order_tau": -0.4276923076923077,
+    "next_right": 0.7307692307692307
+   }
+  },
+  {
+   "session": "20261201_151854",
+   "n": 71,
+   "rule": {
+    "direction_right": 0.2676056338028169,
+    "order_tau": 0.5605633802816901,
+    "next_right": 0.2676056338028169
+   },
+   "nearest": {
+    "direction_right": 0.4647887323943662,
+    "order_tau": 0.19195171026156932,
+    "next_right": 0.43661971830985913
+   },
+   "model": {
+    "direction_right": 0.7746478873239436,
+    "order_tau": 0.1670020120724347,
+    "next_right": 0.49295774647887325
+   }
+  },
+  {
+   "session": "20261201_152150",
+   "n": 101,
+   "rule": {
+    "direction_right": 0.2079207920792079,
+    "order_tau": 0.026930693069306955,
+    "next_right": 0.0297029702970297
+   },
+   "nearest": {
+    "direction_right": 0.48514851485148514,
+    "order_tau": -0.09663366336633661,
+    "next_right": 0.07920792079207921
+   },
+   "model": {
+    "direction_right": 0.7326732673267327,
+    "order_tau": -0.06297029702970292,
+    "next_right": 0.07920792079207921
+   }
+  },
+  {
+   "session": "20261201_152525",
+   "n": 95,
+   "rule": {
+    "direction_right": 0.29473684210526313,
+    "order_tau": 0.11668533034714446,
+    "next_right": 0.05263157894736842
+   },
+   "nearest": {
+    "direction_right": 0.45263157894736844,
+    "order_tau": -0.043673012318029114,
+    "next_right": 0.08421052631578947
+   },
+   "model": {
+    "direction_right": 0.7157894736842105,
+    "order_tau": -0.06830907054871216,
+    "next_right": 0.10526315789473684
+   }
+  },
+  {
+   "session": "20261201_153002",
+   "n": 100,
+   "rule": {
+    "direction_right": 0.53,
+    "order_tau": -0.4678787878787879,
+    "next_right": 0.05
+   },
+   "nearest": {
+    "direction_right": 0.54,
+    "order_tau": 0.05494949494949486,
+    "next_right": 0.18
+   },
+   "model": {
+    "direction_right": 0.53,
+    "order_tau": -0.29898989898989903,
+    "next_right": 0.22
+   }
+  },
+  {
+   "session": "20261201_153346",
+   "n": 122,
+   "rule": {
+    "direction_right": 0.5327868852459017,
+    "order_tau": 0.19143747459693805,
+    "next_right": 0.08196721311475409
+   },
+   "nearest": {
+    "direction_right": 0.5901639344262295,
+    "order_tau": 0.05324481777536927,
+    "next_right": 0.4344262295081967
+   },
+   "model": {
+    "direction_right": 0.7131147540983607,
+    "order_tau": 0.13778620783091733,
+    "next_right": 0.45901639344262296
+   }
+  },
+  {
+   "session": "20261201_153726",
+   "n": 102,
+   "rule": {
+    "direction_right": 0.49019607843137253,
+    "order_tau": -0.2941176470588235,
+    "next_right": 0.0784313725490196
+   },
+   "nearest": {
+    "direction_right": 0.5098039215686274,
+    "order_tau": -0.2533488642981945,
+    "next_right": 0.38235294117647056
+   },
+   "model": {
+    "direction_right": 0.5294117647058824,
+    "order_tau": -0.10425160163075131,
+    "next_right": 0.3627450980392157
+   }
+  },
+  {
+   "session": "20261201_154822",
+   "n": 33,
+   "rule": {
+    "direction_right": 0.2727272727272727,
+    "order_tau": -0.40909090909090906,
+    "next_right": 0.06060606060606061
+   },
+   "nearest": {
+    "direction_right": 0.5454545454545454,
+    "order_tau": -0.29166666666666663,
+    "next_right": 0.45454545454545453
+   },
+   "model": {
+    "direction_right": 0.5757575757575758,
+    "order_tau": -0.125,
+    "next_right": 0.3333333333333333
+   }
+  },
+  {
+   "session": "20261201_160323",
+   "n": 81,
+   "rule": {
+    "direction_right": 0.7901234567901234,
+    "order_tau": -0.01975308641975304,
+    "next_right": 0.07407407407407407
+   },
+   "nearest": {
+    "direction_right": 0.5061728395061729,
+    "order_tau": -0.022839506172839474,
+    "next_right": 0.13580246913580246
+   },
+   "model": {
+    "direction_right": 0.7160493827160493,
+    "order_tau": -0.07901234567901239,
+    "next_right": 0.16049382716049382
+   }
+  },
+  {
+   "session": "20261202_133400",
+   "n": 75,
+   "rule": {
+    "direction_right": 0.06666666666666667,
+    "order_tau": 0.4061261261261262,
+    "next_right": 0.04
+   },
+   "nearest": {
+    "direction_right": 0.5333333333333333,
+    "order_tau": 0.23891891891891892,
+    "next_right": 0.26666666666666666
+   },
+   "model": {
+    "direction_right": 0.56,
+    "order_tau": 0.12720720720720724,
+    "next_right": 0.22666666666666666
+   }
+  },
+  {
+   "session": "20261203_095059",
+   "n": 105,
+   "rule": {
+    "direction_right": 0.580952380952381,
+    "order_tau": 0.6787545787545788,
+    "next_right": 0.09523809523809523
+   },
+   "nearest": {
+    "direction_right": 0.44761904761904764,
+    "order_tau": 0.2761904761904761,
+    "next_right": 0.4380952380952381
+   },
+   "model": {
+    "direction_right": 0.5333333333333333,
+    "order_tau": 0.29267399267399274,
+    "next_right": 0.42857142857142855
+   }
+  }
+ ],
+ "weights": {
+  "jump_log": -0.724,
+  "jump_up": 0.064,
+  "jump_right": 0.056,
+  "touches_prev": -0.117,
+  "gap_prev_log": -1.509,
+  "runs_up": 0.069,
+  "runs_right": 0.059,
+  "starts_inside": 0.158,
+  "bend_at_start": 0.383,
+  "start_height": -0.084,
+  "start_left": 0.081,
+  "length_log": -0.385
+ }
+}

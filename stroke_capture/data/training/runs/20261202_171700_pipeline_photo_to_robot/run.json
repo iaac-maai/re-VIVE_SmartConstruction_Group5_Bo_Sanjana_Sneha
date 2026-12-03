@@ -1,0 +1,10 @@
+{
+ "name": "pipeline_photo_to_robot",
+ "date": "2026-12-02",
+ "model": "Bo's pipeline: photo_to_strokes + manner LSTM (pipeline/train.py) + export_robot",
+ "dataset": "trained on 872 strokes",
+ "validation": null,
+ "score": null,
+ "notes": "Photo \u2192 strokes \u2192 model \u2192 robot CSV. Not scored with cross-validation: the reconstructions below show what the pipeline produces. The demo was tested on one unseen drawing (errors in mm, mm/s, deg).",
+ "metrics": {}
+}

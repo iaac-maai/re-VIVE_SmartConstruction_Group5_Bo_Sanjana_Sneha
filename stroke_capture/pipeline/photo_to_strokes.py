@@ -27,6 +27,8 @@ Scale: give one of
 """
 import argparse
 import math
+import os
+import sys
 
 import numpy as np
 from skimage import filters, io, morphology, transform
@@ -109,15 +111,62 @@ def trace_skeleton(skel):
     return paths
 
 
-def photo_to_strokes(gray, extent, min_len_mm=10.0):
+def _out_dir(xy, at_end, look_mm=6.0):
+    """Unit vector pointing OUT of the line at one end (from a point ~look_mm inside)."""
+    p = xy[::-1] if at_end else xy
+    d = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+    k = int(np.searchsorted(d, min(look_mm, d[-1])))
+    v = p[0] - p[min(k, len(p) - 1)]
+    n = np.linalg.norm(v)
+    return v / n if n > 0 else v
+
+
+def join_pieces(pieces, max_gap_mm=3.0, max_turn_deg=35.0):
+    """Join pieces whose ends meet and that continue in the same direction.
+
+    Tracing a photo breaks one pen stroke into pieces wherever another line touches or crosses
+    it. A person drew it in one go, so two pieces are joined when an end of one is within
+    max_gap_mm of an end of the other AND the line runs on smoothly (turn < max_turn_deg).
+    pieces: list of (xy (n,2), width (n,)). Repeats, best pair first, until nothing joins."""
+    P = [(np.asarray(xy, float), np.asarray(w, float)) for xy, w in pieces]
+    cos_max = math.cos(math.radians(max_turn_deg))
+    while True:
+        n = len(P)
+        if n < 2:
+            return P
+        pos = np.array([P[i][0][-1 if e else 0] for i in range(n) for e in (False, True)])   # end k = 2*piece + (is end)
+        out = np.array([_out_dir(P[i][0], e) for i in range(n) for e in (False, True)])
+        diff = pos[None, :, :] - pos[:, None, :]
+        g = np.linalg.norm(diff, axis=2)
+        turn = -(out @ out.T)                                  # 1 = the lines continue straight on
+        along = np.einsum("ijk,ik->ij", diff, out) / np.maximum(g, 1e-9)
+        turn = np.where(g > 0.5, np.minimum(turn, along), turn)   # the gap itself must also run that way
+        piece = np.arange(2 * n) // 2
+        ok = (g <= max_gap_mm) & (turn >= cos_max) & (piece[:, None] != piece[None, :])
+        if not ok.any():
+            return P
+        score = np.where(ok, g / max_gap_mm + (1 - turn), np.inf)
+        a_, b_ = np.unravel_index(int(np.argmin(score)), score.shape)
+        best = (0, int(a_) // 2, bool(a_ % 2), int(b_) // 2, bool(b_ % 2))
+        _, i, ei, j, ej = best
+        A, B = P[i], P[j]
+        if not ei:                                             # A must END at the joint ...
+            A = (A[0][::-1], A[1][::-1])
+        if ej:                                                 # ... and B START there
+            B = (B[0][::-1], B[1][::-1])
+        P = [p for k, p in enumerate(P) if k not in (i, j)] + [(np.concatenate([A[0], B[0]]), np.concatenate([A[1], B[1]]))]
+
+
+def photo_to_strokes(gray, extent, min_len_mm=10.0, join=False):
+    """join=True: join pieces of one pen stroke that the tracing split at touches/crossings."""
     x0, x1, y0, y1 = extent
     H, W = gray.shape
     sx, sy = (x1 - x0) / W, (y1 - y0) / H
     mask = ink_mask(gray)
     skel = morphology.skeletonize(mask)
     dist = ndimage.distance_transform_edt(mask)
-    strokes = []
-    for k, path in enumerate(trace_skeleton(skel)):
+    pieces = []
+    for path in trace_skeleton(skel):
         rc = np.array(path, float)
         xy = np.stack([x0 + (rc[:, 1] + 0.5) * sx, y1 - (rc[:, 0] + 0.5) * sy], 1)
         width = 2 * dist[rc[:, 0].astype(int), rc[:, 1].astype(int)] * (sx + sy) / 2
@@ -125,6 +174,11 @@ def photo_to_strokes(gray, extent, min_len_mm=10.0):
         if len(xy) > 7:
             kern = np.ones(5) / 5
             xy = np.stack([np.convolve(np.pad(xy[:, i], 2, mode="edge"), kern, "valid") for i in range(2)], 1)
+        pieces.append((xy, width))
+    if join:
+        pieces = join_pieces(pieces)
+    strokes = []
+    for k, (xy, width) in enumerate(pieces):
         r = c.resample(xy, [width])
         if r is None or c.path_length(np.c_[r[:, :2], np.zeros((len(r), 6))]) < min_len_mm:
             continue
@@ -152,6 +206,10 @@ def main():
     ap.add_argument("--corners", default=None)
     ap.add_argument("--size", type=float, nargs=2, default=None)
     ap.add_argument("--out", default="photo_strokes.json")
+    ap.add_argument("--join", action="store_true",
+                    help="join pieces of one pen stroke that the tracing split where lines touch or cross")
+    ap.add_argument("--order-model", default=None,
+                    help="learned order/direction model (ai/models/order_model.json) instead of the top-left rule")
     a = ap.parse_args()
     gray = load_gray(a.image)
     if a.corners:
@@ -162,9 +220,14 @@ def main():
     else:
         s = a.mm_per_px or 0.25
         extent = [0.0, gray.shape[1] * s, 0.0, gray.shape[0] * s]
-    strokes, _, _ = photo_to_strokes(gray, extent)
-    c.save_strokes(a.out, strokes, {"source_image": a.image, "extent": extent,
-                                    "note": "order and direction are guesses; manner not yet filled"})
+    strokes, _, _ = photo_to_strokes(gray, extent, join=a.join)
+    note = "order and direction are guesses (top-left rule); manner not yet filled"
+    if a.order_model:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ai"))
+        import order_model as OM
+        strokes = OM.apply(strokes, OM.OrderModel.load(a.order_model))
+        note = "order and direction from the learned order model; manner not yet filled"
+    c.save_strokes(a.out, strokes, {"source_image": a.image, "extent": extent, "note": note})
     print(f"Found {len(strokes)} strokes -> {a.out}")
 
 

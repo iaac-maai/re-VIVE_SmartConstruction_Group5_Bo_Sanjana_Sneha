@@ -317,22 +317,116 @@ SESSION_COLS = ["s.session_id", "s.label", "s.layer", "s.start_iso", "ROUND(s.du
                 "s.status", "s.note", "s.tip_calibrated"]
 
 
+# ---------- planes (the same origin + X axis + Y axis that Grasshopper builds from the tracker) ----------
+def _dot(u, v):
+    return sum(p * q for p, q in zip(u, v))
+
+
+def _quat_mat(q):
+    w, x, y, z = q
+    return [[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+            [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+            [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]]
+
+
+def pen_plane(q, tip, board):
+    """Tracker orientation q (w,x,y,z, SteamVR frame) -> (x axis, y axis, pen axis, tilt deg), all in
+    BOARD coordinates. The x/y axes are the tracker's own axes, the ones tracker_udp.py sends to
+    Grasshopper as its plane; the pen axis points from the tip up to the tracker."""
+    R = _quat_mat(q)
+    col = lambda k: [R[0][k], R[1][k], R[2][k]]
+    to_b = lambda v: [_dot(v, board["xaxis"]), _dot(v, board["yaxis"]), _dot(v, board["normal"])]
+    tl = math.sqrt(_dot(tip, tip))
+    a = [-(R[i][0] * tip[0] + R[i][1] * tip[1] + R[i][2] * tip[2]) / tl for i in range(3)] if tl > 1 else col(2)
+    ab = to_b(a); n = math.sqrt(_dot(ab, ab)) or 1.0
+    ab = [v / n for v in ab]
+    tilt = math.degrees(math.acos(max(-1.0, min(1.0, ab[2]))))
+    return to_b(col(0)), to_b(col(1)), ab, tilt
+
+
+BOARD_PLANE_COLS = ([f"board_origin_{k}" for k in "xyz"] + [f"board_xaxis_{k}" for k in "xyz"] +
+                    [f"board_yaxis_{k}" for k in "xyz"] + [f"board_normal_{k}" for k in "xyz"] +
+                    ["board_fit_rms_mm", "board_w_mm", "board_h_mm", "tip_offset_x", "tip_offset_y", "tip_offset_z"])
+PEN_PLANE_COLS = (["tilt_entry_deg", "tilt_mean_deg"] + [f"pen_xaxis_{k}" for k in "xyz"] +
+                  [f"pen_yaxis_{k}" for k in "xyz"] + [f"pen_axis_{k}" for k in "xyz"])
+PLANE_FILE_COLS = (["stroke_idx", "quality", "t_s"] + [f"origin_{k}" for k in "xyz"] + [f"xaxis_{k}" for k in "xyz"] +
+                   [f"yaxis_{k}" for k in "xyz"] + [f"pen_axis_{k}" for k in "xyz"] + ["tilt_deg", "speed_mm_s"])
+
+
+def _r(v, n=3):
+    return "" if v is None else round(v, n)
+
+
 def cmd_csv(a=None):
     """data/strokes.csv + data/sessions.csv: plain tables (no geometry blobs) for VS Code,
-    Excel and GitHub, which renders .csv files as tables."""
+    Excel and GitHub, which renders .csv files as tables.
+
+    Planes (what Grasshopper shows for the tracker) are included:
+      sessions.csv   the BOARD plane per session (SteamVR frame, mm) + the pen tip offset
+      strokes.csv    the PEN plane at the start of each stroke + its tilt (board frame)
+      sessions/<id>/planes.csv   the pen plane at every sample of every stroke (~90 per second):
+                     origin = pen tip (board mm, z = depth), x/y axis = the tracker's axes."""
     import csv
     con = connect()
+    boards = {}
+    for sid, bj, tj in con.execute("SELECT session_id, board_json, tip_offset_json FROM sessions"):
+        boards[sid] = (json.loads(bj or "null") or {}, json.loads(tj or "null") or [0, 0, 0])
     for name, sql in (
-            ("strokes.csv", f"SELECT {', '.join(STROKE_COLS)} FROM strokes ORDER BY session_id, stroke_idx"),
+            ("strokes.csv", f"SELECT {', '.join(STROKE_COLS)}, samples_blob FROM strokes ORDER BY session_id, stroke_idx"),
             ("sessions.csv", f"SELECT {', '.join(SESSION_COLS)} FROM sessions s ORDER BY s.session_id")):
         cur = con.execute(sql)
+        cols = [d[0] for d in cur.description]
         path = os.path.join(DATA, name)
+        per_session = {}
         with open(path, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f, lineterminator="\n")
-            w.writerow([d[0] for d in cur.description])
+            if name == "strokes.csv":
+                w.writerow(cols[:-1] + PEN_PLANE_COLS)
+            else:
+                w.writerow(cols + BOARD_PLANE_COLS)
             for row in cur:
-                w.writerow(["" if v is None else (round(v, 3) if isinstance(v, float) else v) for v in row])
+                out = ["" if v is None else (round(v, 3) if isinstance(v, float) else v) for v in row]
+                if name == "sessions.csv":
+                    b, tip = boards.get(row[0], ({}, [0, 0, 0]))
+                    vals = []
+                    for k in ("origin", "xaxis", "yaxis", "normal"):
+                        vals += [_r(v, 3 if k == "origin" else 5) for v in (b.get(k) or [None] * 3)]
+                    size = b.get("size_mm") or [None, None]
+                    vals += [_r(b.get("plane_fit_rms_mm")), _r(size[0], 1), _r(size[1], 1)] + [_r(v) for v in tip]
+                    w.writerow(out + vals)
+                    continue
+                blob = row[-1]; out = out[:-1]
+                sid, idx, quality = row[1], row[2], row[5]
+                b, tip = boards.get(sid, ({}, [0, 0, 0]))
+                smp = json.loads(zlib.decompress(blob)) if blob else []
+                planes = []
+                if b.get("xaxis") and smp:
+                    for p in smp:                                  # [t, x, y, depth, qw, qx, qy, qz]
+                        planes.append((p, *pen_plane(p[4:8], tip, b)))
+                if planes:
+                    _, xa, ya, ax, tilt0 = planes[0]
+                    tm = sum(pl[4] for pl in planes) / len(planes)
+                    w.writerow(out + [_r(tilt0, 1), _r(tm, 1)] + [_r(v, 4) for v in (*xa, *ya, *ax)])
+                else:
+                    w.writerow(out + [""] * len(PEN_PLANE_COLS))
+                rows = per_session.setdefault(sid, [])
+                prev = None
+                for p, xa, ya, ax, tilt in planes:
+                    spd = (math.dist(p[1:3], prev[1:3]) / (p[0] - prev[0])) if prev and p[0] > prev[0] else 0.0
+                    prev = p
+                    rows.append([idx, quality, round(p[0], 4), *(round(v, 3) for v in p[1:4]),
+                                 *(round(v, 5) for v in (*xa, *ya, *ax)), round(tilt, 2), round(spd, 1)])
         print(f"wrote {path}")
+        for sid, rows in per_session.items():
+            d = os.path.join(SESS, sid)
+            if not os.path.isdir(d):
+                continue
+            with open(os.path.join(d, "planes.csv"), "w", newline="", encoding="utf-8") as f:
+                w = csv.writer(f, lineterminator="\n")
+                w.writerow(PLANE_FILE_COLS)
+                w.writerows(rows)
+        if per_session:
+            print(f"wrote planes.csv in {len(per_session)} session folders (pen plane at every sample)")
     con.close()
 
 

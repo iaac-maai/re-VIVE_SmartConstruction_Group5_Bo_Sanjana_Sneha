@@ -513,8 +513,8 @@ view.training = app => {
     const sk = skillOf(r), sc = scoreOf(r), mt = r.metrics || {};
     d.innerHTML = `<h3>${esc(r.name || r.id)} ${sc != null ? `<span class="badge" style="color:${col(sc)};border-color:currentColor">score ${pct(sc)}</span>` : ""}</h3>
       <p class="lede" style="margin:0 0 6px">${esc(r.date || "")} · ${esc(r.model || "")} · ${esc(r.dataset || "")}${r.validation ? " · " + esc(r.validation) : ""}${r.minutes ? ` · ${r.minutes} min` : ""}${r.notes ? "<br>" + esc(r.notes) : ""}</p>
-      <canvas class="loss" style="width:100%;height:180px;display:block"></canvas><div class="k" style="color:var(--muted);font-size:12px">
-      <span class="dot" style="background:var(--accent)"></span> train loss &nbsp; <span class="dot" style="background:var(--exit)"></span> validation loss</div>`;
+      ${mt.epoch ? `<canvas class="loss" style="width:100%;height:180px;display:block"></canvas><div class="k" style="color:var(--muted);font-size:12px">
+      <span class="dot" style="background:var(--accent)"></span> train loss &nbsp; <span class="dot" style="background:var(--exit)"></span> validation loss</div>` : ""}`;
     R.appendChild(d);
     if (mt.epoch) lineChart($("canvas.loss", d), [{ y: mt.train_loss || [], color: css("--accent") }, { y: mt.val_loss || [], color: css("--exit") }], mt.epoch);
     const mm = mt.test_mae_model, mb = mt.test_mae_baseline, sp = mt.skill_spread || {};

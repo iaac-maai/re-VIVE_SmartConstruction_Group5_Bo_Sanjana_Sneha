@@ -91,6 +91,8 @@ def main():
     ap.add_argument("--photo", default=None, help="real photo instead of the rendering")
     ap.add_argument("--extent", type=float, nargs=4, default=None)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--learned-order", action="store_true",
+                    help="order/direction from ai/order_model.py, trained on the OTHER sessions only")
     a = ap.parse_args()
     out = a.out or f"demo_{a.session}"
     os.makedirs(out, exist_ok=True)
@@ -113,6 +115,11 @@ def main():
         Image.fromarray(img).save(os.path.join(out, "photo.png"))
     # 2. photo -> strokes
     found, _, _ = P.photo_to_strokes(gray, extent)
+    if a.learned_order:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ai"))
+        import order_model as OM
+        found = OM.apply(found, OM.fit_on([s for s in real if s["session"] != a.session]))
+        print("Order and direction: learned order model (trained without this drawing)")
     pairs = match(found, truth)
     print(f"Photo -> {len(found)} strokes found, {len(pairs)} matched to recorded strokes")
     # 3. manner: A path only, B model (direction as guessed), B* model (true direction)
@@ -125,6 +132,7 @@ def main():
     tr = [t for _, t in pairs]
     metrics = {"strokes_recorded": len(truth), "strokes_found": len(found), "strokes_matched": len(pairs),
                "direction_guessed_right": dir_ok,
+               "direction_from": "learned order model" if a.learned_order else "top-left rule",
                "mae_A_path_only": summarise(zip(A, tr)),
                "mae_B_model_guessed_direction": summarise(zip(B, tr)),
                "mae_B_model_true_direction": summarise(zip(Bt, tr)),
