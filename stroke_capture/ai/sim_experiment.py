@@ -49,7 +49,7 @@ def fit(strokes, epochs, seed, model=None, ym=None, ys=None, lr=3e-3):
         order = np.argsort(np.minimum(lens, T.MAX_TRAIN_PTS) + rng.uniform(0, 8, len(lens)))
         batches = [order[b:b + 16] for b in range(0, len(order), 16)]
         for bi in rng.permutation(len(batches)):
-            X, Y, M, L = T.batchify([T.crop(strokes[i], feats[i], rng) for i in batches[bi]], ym, ys)
+            X, Y, M, L, _ = T.batchify([T.crop(strokes[i], feats[i], rng) for i in batches[bi]], ym, ys)
             opt.zero_grad()
             loss = (((model(X, L) - Y) ** 2).mean(-1) * M).sum() / M.sum()
             loss.backward(); nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step()

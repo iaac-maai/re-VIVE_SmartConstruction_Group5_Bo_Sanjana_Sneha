@@ -8,3 +8,5 @@ stroke_capture/board.json
 stroke_capture/*.bak*
 stroke_capture/data/dataset/*.pt
 stroke_capture/site/
+# external training datasets (e.g. DifferSketching): download locally, never commit
+stroke_capture/data/external/

@@ -69,18 +69,36 @@ class MannerLSTM(nn.Module):
 
 
 def batchify(strokes, ym=None, ys=None):
+    """X features, Y targets, M point mask (B, T), L lengths, W target mask (B, T, n_targets).
+    A target stored as NaN is MISSING (e.g. tilt in DifferSketching, which has no pen pose):
+    W = 0 there and Y is set to 0, so it adds nothing to the loss."""
     L = [len(s["pts"]) for s in strokes]
     T = max(L)
     X = np.zeros((len(strokes), T, N_FEAT), np.float32)
     Y = np.zeros((len(strokes), T, len(TARGETS)), np.float32)
     M = np.zeros((len(strokes), T), np.float32)
+    W = np.zeros((len(strokes), T, len(TARGETS)), np.float32)
     for i, s in enumerate(strokes):
         n = L[i]
         X[i, :n] = s["feat"] if "feat" in s else c.shape_features(s["pts"])
         y = s["pts"][:, TI]
-        Y[i, :n] = (y - ym) / ys if ym is not None else y
+        ok = np.isfinite(y)
+        y = np.where(ok, (y - ym) / ys if ym is not None else y, 0.0)
+        Y[i, :n] = y
         M[i, :n] = 1
-    return torch.tensor(X), torch.tensor(Y), torch.tensor(M), torch.tensor(L)
+        W[i, :n] = ok
+    return torch.tensor(X), torch.tensor(Y), torch.tensor(M), torch.tensor(L), torch.tensor(W)
+
+
+def target_norm(strokes):
+    """Mean and spread of each target over the points where it is present (NaN = missing)."""
+    allY = np.concatenate([s["pts"][:, TI] for s in strokes]).astype(float)
+    ym, ys = np.zeros(len(TARGETS)), np.ones(len(TARGETS))
+    for j in range(len(TARGETS)):
+        v = allY[np.isfinite(allY[:, j]), j]
+        if len(v):
+            ym[j], ys[j] = v.mean(), v.std() + 1e-6
+    return ym.astype(np.float32), ys.astype(np.float32)
 
 
 MAX_TRAIN_PTS = 256        # 512 mm at 2 mm per point: plenty of context for one point's manner
@@ -97,12 +115,16 @@ def crop(s, feat, rng):
     return dict(s, pts=s["pts"][a:a + MAX_TRAIN_PTS], feat=feat[a:a + MAX_TRAIN_PTS])
 
 
-def train_model(train_strokes, epochs, hidden, lr, seed, log_every=0):
+def train_model(train_strokes, epochs, hidden, lr, seed, log_every=0, init=None):
+    """init: optional state_dict to start from (pre-training, e.g. on DifferSketching).
+    Targets are standardised with THIS training set's statistics, so a pre-trained model
+    is re-scaled to the recordings when it is fine-tuned."""
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
-    allY = np.concatenate([s["pts"][:, TI] for s in train_strokes])
-    ym, ys = allY.mean(0), allY.std(0) + 1e-6
+    ym, ys = target_norm(train_strokes)
     model = MannerLSTM(hidden)
+    if init is not None:
+        model.load_state_dict(init)
     opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-4)
     curve = {"epoch": [], "train_loss": []}
     feats = [c.shape_features(s["pts"]) for s in train_strokes]
@@ -116,9 +138,10 @@ def train_model(train_strokes, epochs, hidden, lr, seed, log_every=0):
         tot = 0.0
         for bi in rng.permutation(len(batches)):
             batch = [crop(train_strokes[i], feats[i], rng) for i in batches[bi]]
-            X, Y, M, L = batchify(batch, ym, ys)
+            X, Y, M, L, W = batchify(batch, ym, ys)
             opt.zero_grad()
-            loss = (((model(X, L) - Y) ** 2).mean(-1) * M).sum() / M.sum()
+            W = W * M[..., None]               # same as the old masked mean when nothing is missing
+            loss = (((model(X, L) - Y) ** 2) * W).sum() / W.sum().clamp(min=1.0)
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
@@ -135,7 +158,7 @@ def predict(model, ym, ys, strokes):
     with torch.no_grad():
         for b in range(0, len(strokes), 32):
             batch = strokes[b:b + 32]
-            X, _, _, L = batchify(batch)
+            X, _, _, L, _ = batchify(batch)
             P = model(X, L).numpy() * ys + ym
             out += [P[i, :L[i]] for i in range(len(batch))]
     return out
