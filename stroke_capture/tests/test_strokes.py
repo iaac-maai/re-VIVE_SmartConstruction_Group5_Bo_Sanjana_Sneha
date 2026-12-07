@@ -132,6 +132,33 @@ def test_touches_outside_board_are_ignored():
     assert len(strokes) == 2
 
 
+def test_relevel_recovers_drifting_board():
+    """Board sinks 25 mm and tilts ~1 degree during the session (tracking drift): without the
+    repair, hovering counts as drawing; with it, every line is found with ~0 depth."""
+    from relevel import apply, relevel_dz
+    samples, t, n = [], 0.0, 30
+
+    def surface(t, x):
+        return -25.0 * t / (n * 2.0) + 0.02 * x
+    for k in range(n):
+        y = 10 + 4 * k
+        for i in range(120):                       # draw left -> right (1.33 s)
+            x = 10 + 170 * i / 119
+            samples.append({"t": t, "p": [x, y, surface(t, x)], "valid": True}); t += 1 / 90
+        for i in range(60):                        # lift 25 mm and fly back (0.67 s)
+            x = 180 - 170 * i / 59
+            samples.append({"t": t, "p": [x, y + 2, surface(t, x) + 25 * math.sin(math.pi * i / 59) ** 0.3],
+                            "valid": True}); t += 1 / 90
+    extent = [0, 200, 0, 150]
+    bad, _ = detect_strokes(samples, Params(), extent=extent)
+    rl = relevel_dz(samples, extent)
+    good, _ = detect_strokes(apply(samples, rl), Params(), extent=extent)
+    assert len(bad) != n
+    assert len(good) == n, len(good)
+    assert abs(rl["tilt"][0] - 0.02) < 0.01
+    assert all(abs(x["depth"]) < 3 for s in good for x in s["samples"])
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

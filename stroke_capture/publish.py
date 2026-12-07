@@ -47,13 +47,15 @@ def rebuild():
 def commit():
     git("add", "stroke_capture/data")
     changed = git("diff", "--cached", "--name-only").stdout.split()
-    if not any("/data/sessions/" in p for p in changed):
+    if not any("/data/sessions/" in p or "/data/training/" in p for p in changed):
         git("reset", "-q")                              # only regenerated files differ
         git("checkout", "--", *GENERATED, check=False)
         return False
     new = [l[2:].split("/")[3] for l in git("diff", "--cached", "--name-status").stdout.splitlines()
            if l.startswith("A") and "/data/sessions/" in l and l.endswith("strokes.png")]
-    msg = "Add recorded sessions " + ", ".join(sorted(set(new))) if new else "Update stroke database"
+    runs = sorted({p.split("/")[4] for p in changed if "/data/training/runs/" in p and p.count("/") > 4})
+    msg = ("Add recorded sessions " + ", ".join(sorted(set(new)))) if new else (
+        "Add training run " + ", ".join(runs) if runs else "Update stroke database")
     git("commit", "-q", "-m", msg)
     return True
 

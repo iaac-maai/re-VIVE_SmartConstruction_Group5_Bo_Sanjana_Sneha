@@ -1,0 +1,27 @@
+{
+ "strokes_recorded": 14,
+ "strokes_found": 18,
+ "strokes_matched": 18,
+ "direction_guessed_right": 11,
+ "mae_A_path_only": {
+  "depth": 1.36,
+  "speed": 70.84,
+  "tilt": 9.15
+ },
+ "mae_B_model_guessed_direction": {
+  "depth": 1.65,
+  "speed": 105.96,
+  "tilt": 13.39
+ },
+ "mae_B_model_true_direction": {
+  "depth": 1.61,
+  "speed": 113.24,
+  "tilt": 12.94
+ },
+ "units": {
+  "depth": "mm",
+  "speed": "mm/s",
+  "tilt": "deg"
+ },
+ "note": "photo is a rendering of the recorded strokes"
+}
