@@ -290,8 +290,146 @@ def recorded_session(sid, max_strokes=None):
     return d["session"]["label"], S
 
 
+# ------------------------------------------------------- training-data graphs ----
+GALLERY = ["20261201_143451", "20261201_152150", "20261201_153002", "20261201_153726",
+           "20261202_133400", "20261203_095059", "20261203_112315", "20261203_113824",
+           "20261203_115729", "20261203_120307", "20261203_121150", "20261203_121643",
+           "20261203_122008", "20261203_123605", "20261207_114644", "20261207_122115"]
+
+
+def motif_of(label):
+    """Session label -> motif group ('cubes 01 sanj' -> 'cubes')."""
+    import re
+    m = re.sub(r"\s*\d+.*$", "", label.strip().lower())
+    groups = {"circle": "circles", "small circle": "circles", "medium circle": "circles",
+              "large circle": "circles", "circles": "circles", "long lines": "lines", "short lines": "lines",
+              "small fill": "fills", "fill": "fills", "cross hatch": "hatching", "hatch": "hatching",
+              "cornice curl": "cornice curls", "curls": "cornice curls", "small squares": "squares",
+              "emma": "free drawing", "karthik": "free drawing", "test": "tests", "first test": "tests", "triangle": "triangles",
+              "leaf": "leaves"}
+    return groups.get(m, m)
+
+
+def ok_strokes():
+    return [r for r in csv.DictReader(open(os.path.join(SC, "data", "strokes.csv"))) if r["quality"] == "ok"]
+
+
+def fig_gallery():
+    fig, axes = plt.subplots(4, 4, figsize=(10, 10.4))
+    for ax, sid in zip(axes.flat, GALLERY):
+        label, S = recorded_session(sid)
+        alld = np.concatenate([s[:, 2] for s in S])
+        lo, hi = np.percentile(alld, [5, 95])
+        for s in S:
+            pts = s[:, :2].reshape(-1, 1, 2)
+            seg = np.concatenate([pts[:-1], pts[1:]], 1)
+            ax.add_collection(LineCollection(seg, linewidths=_width(s[1:, 2], lo, hi, 0.3, 1.6),
+                                             colors=PENCIL, capstyle="round"))
+        ax.set_aspect("equal"); ax.autoscale()
+        ax.set_xticks([]); ax.set_yticks([]); ax.grid(False)
+        for sp in ax.spines.values():
+            sp.set_color(GRID)
+        ax.set_title(f"{label}  ·  {len(S)} strokes", fontsize=9, loc="left", fontweight="normal")
+    fig.suptitle("A sample of the training data: 16 recorded sessions (thicker = pressing harder)",
+                 x=0.01, ha="left", fontweight="bold", fontsize=11)
+    fig.tight_layout(rect=(0, 0, 1, 0.97))
+    fig.savefig(out("training_data_gallery.png"), dpi=120)
+    plt.close(fig)
+
+
+def fig_motifs():
+    from collections import Counter
+    sessions = {r["session_id"]: r["label"] for r in csv.DictReader(open(os.path.join(SC, "data", "sessions.csv")))}
+    c = Counter(motif_of(sessions[r["session_id"]]) for r in ok_strokes())
+    rows = sorted(c.items(), key=lambda kv: kv[1])
+    fig, ax = plt.subplots(figsize=(8, 0.32 * len(rows) + 1.0))
+    y = np.arange(len(rows))
+    ax.barh(y, [v for _, v in rows], color=BLUE, height=0.66, edgecolor=SURFACE, linewidth=2)
+    for yi, (_, v) in zip(y, rows):
+        ax.text(v + 4, yi, str(v), va="center", fontsize=8.5, color=INK2)
+    ax.set_yticks(y, [k for k, _ in rows], fontsize=9)
+    ax.set_xlabel("usable strokes")
+    ax.grid(axis="y", visible=False)
+    ax.set_xlim(0, max(c.values()) * 1.12)
+    ax.set_title("Usable strokes per motif", loc="left")
+    fig.tight_layout()
+    fig.savefig(out("strokes_per_motif.png"), dpi=150)
+    plt.close(fig)
+
+
+def fig_stroke_stats():
+    ok = ok_strokes()
+    specs = [("length_mm", "Length", "mm", True), ("duration_s", "Duration", "s", True),
+             ("mean_speed_mm_s", "Mean speed", "mm/s", True), ("tilt_mean_deg", "Pen tilt", "°", False)]
+    fig, axes = plt.subplots(1, 4, figsize=(11, 2.9))
+    for ax, (k, title, unit, log) in zip(axes, specs):
+        v = np.array([float(r[k]) for r in ok if r[k] not in ("", "nan")])
+        v = v[v > 0] if log else v
+        bins = np.logspace(np.log10(np.percentile(v, 0.5)), np.log10(np.percentile(v, 99.5)), 30) if log \
+            else np.linspace(np.percentile(v, 0.5), np.percentile(v, 99.5), 30)
+        ax.hist(v, bins=bins, color=BLUE, edgecolor=SURFACE, linewidth=0.8)
+        if log:
+            ax.set_xscale("log")
+            from matplotlib.ticker import FixedLocator, NullFormatter, NullLocator
+            t = [x for x in (0.1, 0.3, 1, 3, 10, 30, 100, 300, 1000, 3000) if bins[0] <= x <= bins[-1]]
+            ax.xaxis.set_major_locator(FixedLocator(t))
+            ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:g}"))
+            ax.xaxis.set_minor_locator(NullLocator()); ax.xaxis.set_minor_formatter(NullFormatter())
+        med = np.median(v)
+        ax.axvline(med, color=INK, lw=1, ls=(0, (3, 2)))
+        ax.set_title(f"{title}: median {med:.3g} {unit}", loc="left", fontsize=9.5, fontweight="normal")
+        ax.set_xlabel(unit, fontsize=8.5)
+        ax.set_yticks([])
+        ax.grid(axis="y", visible=False)
+    fig.suptitle(f"What a recorded stroke looks like ({len(ok):,} usable strokes)", x=0.01, ha="left",
+                 fontweight="bold", fontsize=11)
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    fig.savefig(out("stroke_stats.png"), dpi=150)
+    plt.close(fig)
+
+
+def fig_learning_curves():
+    names = [("20261201_165723_lstm_v1_cv", "v1"), ("20261202_140053_lstm_v4_more_data", "v4")]
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.1))
+    for ax, (n, lab) in zip(axes, names):
+        m = run(n)["metrics"]
+        ax.plot(m["epoch"], m["train_loss"], color=GREY, lw=2, label="training strokes")
+        ax.plot(m["epoch"], m["val_loss"], color=BLUE, lw=2, label="held-out sessions")
+        b = int(np.argmin(m["val_loss"]))
+        ax.plot(m["epoch"][b], m["val_loss"][b], "o", color=BLUE, mec=SURFACE, mew=1.5, ms=7)
+        ax.annotate(f"kept (epoch {m['epoch'][b]})", (m["epoch"][b], m["val_loss"][b]), xytext=(4, -12), textcoords="offset points",
+                    fontsize=8.5, color=INK2)
+        ax.set_title(f"{lab}: final model", loc="left", fontsize=10)
+        ax.set_xlabel("epoch")
+    axes[0].set_ylabel("loss (normalised)")
+    axes[1].legend(frameon=False, fontsize=8.5, loc="center right")
+    fig.suptitle("Training curves: loss falls on training strokes, not on held-out sessions",
+                 x=0.01, ha="left", fontweight="bold", fontsize=11)
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    fig.savefig(out("learning_curves.png"), dpi=150)
+    plt.close(fig)
+
+
+def session_table():
+    """Markdown table of every recording session (pasted into README.md)."""
+    rows = list(csv.DictReader(open(os.path.join(SC, "data", "sessions.csv"))))
+    lines = ["| Session | Label | Motif | Strokes (usable) | Length (m) | Duration | Board fit | Status |",
+             "|---|---|---|---|---|---|---|---|"]
+    for r in rows:
+        rms = f"{float(r['board_fit_rms_mm']):.2f} mm" if r["board_fit_rms_mm"] else "–"
+        st = r["status"] + (f" — {r['note']}" if r["note"] else "")
+        lines.append(f"| `{r['session_id']}` | {r['label']} | {motif_of(r['label'])} | {r['n_strokes']} ({r['ok_strokes']}) "
+                     f"| {float(r['ok_length_mm']) / 1000:.1f} | {float(r['duration_s']):.0f} s | {rms} | {st} |")
+    return "\n".join(lines)
+
+
 def main():
     n_sessions, n_strokes = fig_dataset()
+    fig_gallery()
+    fig_motifs()
+    fig_stroke_stats()
+    fig_learning_curves()
+    open(out("sessions_table.md"), "w").write(session_table() + "\n")
     if os.path.exists(os.path.join(RUNS, "20261204_095821_lstm_differsketching_pretrain", "run.json")):
         fig_manner()
         fig_order()
