@@ -108,6 +108,19 @@ def candidates(strokes, left, pen, prev, box):
     return cand, X
 
 
+def steps_of(drawings):
+    """Training steps (candidate features, index of the true next stroke) for teacher forcing."""
+    steps = []
+    for strokes in drawings:
+        box = box_of(strokes); pen = start_pen(box); prev = None
+        left = list(range(len(strokes)))
+        for i in range(len(strokes)):
+            cand, X = candidates(strokes, left, pen, prev, box)
+            steps.append((X, cand.index((i, False))))
+            left.remove(i); prev = strokes[i]; pen = strokes[i].xy[-1]
+    return steps
+
+
 # ------------------------------------------------------------------- model ----
 class OrderModel:
     def __init__(self, w=None, mu=None, sd=None):
@@ -118,29 +131,34 @@ class OrderModel:
     def scores(self, X):
         return ((X - self.mu) / self.sd) @ self.w
 
-    def fit(self, drawings, l2=1e-2, iters=400, lr=0.3):
+    def fit(self, drawings, l2=1e-2, iters=400, lr=0.3, steps=None, weights=None):
         """drawings: list of [Stroke in TRUE order, with TRUE direction]. Teacher forcing:
-        at every step the true next stroke (not reversed) must beat all other candidates."""
-        steps = []
-        for strokes in drawings:
-            box = box_of(strokes); pen = start_pen(box); prev = None
-            left = list(range(len(strokes)))
-            for i in range(len(strokes)):
-                cand, X = candidates(strokes, left, pen, prev, box)
-                steps.append((X, cand.index((i, False))))
-                left.remove(i); prev = strokes[i]; pen = strokes[i].xy[-1]
+        at every step the true next stroke (not reversed) must beat all other candidates.
+        steps: precomputed steps_of(...) (optional, to reuse them across folds);
+        weights: one weight per step (default 1), e.g. to balance two data sources."""
+        steps = list(steps) if steps is not None else steps_of(drawings)
+        wt = np.ones(len(steps)) if weights is None else np.asarray(weights, float)
         allX = np.concatenate([X for X, _ in steps])
         self.mu, self.sd = allX.mean(0), allX.std(0) + 1e-6
-        steps = [((X - self.mu) / self.sd, y) for X, y in steps]
+        # all candidates of all steps in one array; softmax per step via segment sums (same maths
+        # as looping over the steps, much faster with thousands of steps)
+        Z = (allX - self.mu) / self.sd
+        cnt = np.array([len(X) for X, _ in steps]); start = np.concatenate([[0], np.cumsum(cnt)[:-1]])
+        yi = start + np.array([y for _, y in steps])
+        qrow = np.repeat(wt, cnt)
+        Zy = (wt[:, None] * Z[yi]).sum(0)
         w = np.zeros(len(FEATURES))
         for it in range(iters):                                  # full-batch gradient ascent on log-likelihood
-            g = -l2 * w; ll = 0.0
-            for Z, y in steps:
-                s = Z @ w; s -= s.max(); p = np.exp(s); p /= p.sum()
-                g += Z[y] - p @ Z; ll += math.log(p[y] + 1e-12)
-            w += lr * g / len(steps)
+            s = Z @ w
+            s = s - np.repeat(np.maximum.reduceat(s, start), cnt)
+            e = np.exp(s); p = e / np.repeat(np.add.reduceat(e, start), cnt)
+            g = -l2 * w + Zy - (qrow * p) @ Z
+            w += lr * g / wt.sum()
+        s = Z @ w; s = s - np.repeat(np.maximum.reduceat(s, start), cnt)
+        e = np.exp(s); p = e / np.repeat(np.add.reduceat(e, start), cnt)
+        ll = float((wt * np.log(p[yi] + 1e-12)).sum())
         self.w = w
-        return ll / len(steps)
+        return ll / wt.sum()
 
     def decode(self, strokes):
         """Strokes without order/direction -> list of (index, reversed) in predicted order."""
@@ -268,11 +286,80 @@ def load_drawings(data_dir, min_strokes=4):
     return out
 
 
+def ds_drawings(path, n_sketches, seed=0, min_strokes=4):
+    """DifferSketching sketches (true drawing order and direction) as order-model drawings.
+    path: the loader's cache (.pkl) or the unzipped dataset folder."""
+    import external_differsketching as X
+    strokes = X.load_cached(path) if path.endswith(".pkl") else X.load(path)[0]
+    by = X.drawings(strokes, min_strokes)
+    keys = sorted(by)
+    if n_sketches and len(keys) > n_sketches:
+        keys = sorted(np.random.default_rng(seed).choice(keys, n_sketches, replace=False).tolist())
+    return {k: [Stroke(s["pts"][:, :2]) for s in by[k]] for k in keys}
+
+
+def compare_differsketching(D, DS, out_json):
+    """Leave one recorded drawing out; train on recordings only / DifferSketching only / both;
+    always test on the held-out RECORDED drawing with the usual metrics."""
+    print(f"DifferSketching: {sum(len(v) for v in DS.values())} strokes in {len(DS)} sketches")
+    ds_steps = steps_of(list(DS.values()))
+    rec_steps = {k: steps_of([v]) for k, v in D.items()}
+    ds_model = OrderModel(); ds_model.fit(None, steps=ds_steps)
+    conds = ("rule", "nearest", "recordings", "differsketching", "both", "both_balanced")
+    rows = []
+    for sid, S in D.items():
+        rs = [st for k, v in rec_steps.items() if k != sid for st in v]
+        m_rec = OrderModel(); m_rec.fit(None, steps=rs)
+        m_both = OrderModel(); m_both.fit(None, steps=ds_steps + rs)
+        m_bal = OrderModel()                       # recorded steps and DifferSketching steps weigh the same in total
+        m_bal.fit(None, steps=ds_steps + rs,
+                  weights=[1.0] * len(ds_steps) + [len(ds_steps) / max(len(rs), 1)] * len(rs))
+        r = {"session": sid, "n": len(S),
+             "rule": {**evaluate(rule_order(S), len(S)), "next_right": rule_next_right(S)},
+             "nearest": {**evaluate(nearest_order(S), len(S)), "next_right": nearest_next_right(S)}}
+        for name, m in (("recordings", m_rec), ("differsketching", ds_model), ("both", m_both), ("both_balanced", m_bal)):
+            r[name] = {**evaluate(m.decode(S), len(S)), "next_right": m.next_right(S)}
+        rows.append(r)
+        print(f"{sid:22s} {len(S):4d} | direction right " + " ".join(f"{k[:6]} {100 * r[k]['direction_right']:3.0f}%" for k in conds))
+    Q = ("direction_right", "next_right", "order_tau")
+    summ = {k: {q: float(np.average([r[k][q] for r in rows], weights=[r["n"] for r in rows])) for q in Q} for k in conds}
+    paired = {k: {q: {"drawings_better": int(sum(r[k][q] > r["recordings"][q] + 1e-9 for r in rows)),
+                      "drawings_worse": int(sum(r[k][q] < r["recordings"][q] - 1e-9 for r in rows))} for q in Q}
+              for k in ("differsketching", "both", "both_balanced")}
+    print("\nweighted by strokes      direction right   next stroke right   order agreement (tau)")
+    for k in conds:
+        print(f"  {k:16s}       {100 * summ[k]['direction_right']:5.1f}%           {100 * summ[k]['next_right']:5.1f}%            {summ[k]['order_tau']:+.2f}")
+    res = {"summary": summ, "paired_vs_recordings": paired, "per_drawing": rows,
+           "n_recorded_drawings": len(D), "n_recorded_strokes": sum(len(v) for v in D.values()),
+           "n_ds_sketches": len(DS), "n_ds_strokes": sum(len(v) for v in DS.values()),
+           "weights_differsketching_only": dict(zip(FEATURES, ds_model.w.round(3).tolist())),
+           "weights_recordings_only": dict(zip(FEATURES, fit_steps_all(rec_steps).w.round(3).tolist()))}
+    json.dump(res, open(out_json, "w"), indent=1)
+    print("wrote", out_json)
+    return res, ds_model
+
+
+def fit_steps_all(rec_steps):
+    m = OrderModel(); m.fit(None, steps=[st for v in rec_steps.values() for st in v]); return m
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data")
     ap.add_argument("--out", default=os.path.join(HERE, "models", "order_model.json"))
+    ap.add_argument("--differsketching", default=None,
+                    help="DifferSketching cache (.pkl from pipeline/external_differsketching.py) or dataset folder: "
+                         "run ONLY the comparison recordings vs DifferSketching vs both (default model untouched)")
+    ap.add_argument("--ds-sketches", type=int, default=400, help="random DifferSketching sketches to train on")
     a = ap.parse_args()
+    if a.differsketching:
+        D = load_drawings(a.data)
+        DS = ds_drawings(a.differsketching, a.ds_sketches)
+        res_dir = os.path.join(HERE, "results"); os.makedirs(res_dir, exist_ok=True)
+        _, dsm = compare_differsketching(D, DS, os.path.join(res_dir, "order_eval_differsketching.json"))
+        dsm.save(os.path.join(HERE, "models", "order_model_differsketching.json"),
+                 {"trained_on": f"DifferSketching only: {len(DS)} sketches (not recordings)"})
+        return
     D = load_drawings(a.data)
     print(f"{sum(len(v) for v in D.values())} strokes in {len(D)} recorded drawings (true order and direction known)\n")
     rows = []
