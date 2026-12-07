@@ -10,3 +10,6 @@ stroke_capture/data/dataset/*.pt
 stroke_capture/site/
 # external training datasets (e.g. DifferSketching): download locally, never commit
 stroke_capture/data/external/
+
+# macOS folder metadata
+.DS_Store

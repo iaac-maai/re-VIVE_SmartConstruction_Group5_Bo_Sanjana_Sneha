@@ -143,9 +143,11 @@ seeds, scored only on real Vive strokes**.
 (the drawing sheets) matter more. Since this test ran, the dataset has grown from 1,075 to 1,680
 strokes, so the next step is to retrain on all of it.
 
-> The DifferSketching loader, the pre-training script and these two runs are on the branch
-> [`differsketching-pretrain`](https://github.com/iaac-maai/re-VIVE_SmartConstruction_Group5_Bo_Sanjana_Sneha/tree/differsketching-pretrain)
-> until it is merged. The raw dataset (~2 GB) is not in git.
+> Code: [`pipeline/external_differsketching.py`](stroke_capture/pipeline/external_differsketching.py)
+> (loader) and [`pipeline/pretrain_differsketching.py`](stroke_capture/pipeline/pretrain_differsketching.py)
+> (pre-training). Runs: [`20261204_095821_lstm_differsketching_pretrain`](stroke_capture/data/training/runs/20261204_095821_lstm_differsketching_pretrain/)
+> and [`20261204_095821_lstm_loso_recordings_only`](stroke_capture/data/training/runs/20261204_095821_lstm_loso_recordings_only/).
+> The raw dataset (~2 GB) is not in git: download it into `stroke_capture/data/external/`.
 
 ## 7. From a photo to a robot drawing
 

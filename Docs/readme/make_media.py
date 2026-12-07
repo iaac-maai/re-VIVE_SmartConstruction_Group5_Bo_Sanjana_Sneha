@@ -296,7 +296,7 @@ def main():
         fig_manner()
         fig_order()
     else:
-        print("DifferSketching runs not here (branch differsketching-pretrain): kept the existing "
+        print("DifferSketching runs not found: kept the existing "
               "manner_errors.png and order_direction.png")
     fig_versions()
     fig_cubes_pipeline()
