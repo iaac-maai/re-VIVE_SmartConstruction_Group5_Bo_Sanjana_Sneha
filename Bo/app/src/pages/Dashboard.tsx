@@ -110,7 +110,7 @@ export default function Dashboard() {
                 </span>
                 <span className="meta">
                   <span className="drawing-name">
-                    Try the {x.id} <span aria-hidden="true">✳</span>
+                    {x.label} <span aria-hidden="true">✳</span>
                   </span>
                   <span className="caption">Example drawing · {x.strokes} strokes</span>
                 </span>

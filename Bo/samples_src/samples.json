@@ -1,0 +1,17 @@
+{
+  "_help": "One entry per drawing in this folder. id: folder name in app/public/samples (lowercase, no spaces). name: shown on the card and in the project. label: the card's call to action. sheet: A4, A3, A2 or [width_mm, height_mm]. Files without an entry still work: the id and name come from the file name, on an A3 sheet.",
+  "01_facade.jpg": { "id": "facade", "name": "Façade panels (example)", "label": "Try the façade", "sheet": "A3" },
+  "02_drill_anchor_points.png": { "id": "anchors", "name": "Drill & anchor points (example)", "label": "Try the anchor points", "sheet": "A3" },
+  "03_mep_wall_routes.png": { "id": "mep", "name": "MEP wall routes (example)", "label": "Try the MEP routes", "sheet": "A3" },
+  "04_triangular_parametric.jpg": { "id": "parametric", "name": "Parametric panel (example)", "label": "Try the parametric panel", "sheet": "A3" },
+  "05_temporary_site_graphics.png": { "id": "site-graphics", "name": "Site graphics (example)", "label": "Try the site graphics", "sheet": "A3" },
+  "06_engraving_scoring_panel.png": { "id": "engraving", "name": "Engraved panel (example)", "label": "Try the engraved panel", "sheet": "A3" },
+  "07_formliner_concrete.png": { "id": "formliner", "name": "Formliner (example)", "label": "Try the formliner", "sheet": "A3" },
+  "08_plumbing_marking.jpg": { "id": "plumbing", "name": "Plumbing marking (example)", "label": "Try the plumbing marking", "sheet": "A3" },
+  "09_fabrication.jpg": { "id": "fabrication", "name": "Fabrication elevation (example)", "label": "Try the fabrication elevation", "sheet": "A3" },
+  "10_tile_sketch.jpg": { "id": "tile", "name": "Tile pattern (example)", "label": "Try the tile pattern", "sheet": "A3" },
+  "11_feature_wall_contours.png": { "id": "contours", "name": "Feature wall (example)", "label": "Try the feature wall", "sheet": "A3" },
+  "12_sgraffito_panel.png": { "id": "sgraffito", "name": "Sgraffito panel (example)", "label": "Try the sgraffito panel", "sheet": "A3" },
+  "13_teaching_robot_test_sheet.png": { "id": "test-sheet", "name": "Robot test sheet (example)", "label": "Try the robot test sheet", "sheet": "A3" },
+  "14_checking_markings_qa.png": { "id": "qa-sheet", "name": "Marking check sheet (example)", "label": "Try the check sheet", "sheet": "A3" }
+}
