@@ -1,97 +1,197 @@
-# re:VIVE — teaching a robot to draw like a restorer's hand
+# re:VIVE — no-code robot programming: from a photo of a drawing to a robot-ready file
 
-**Smart Construction · IAAC MAAI · Group 5: Bo, Sanjana, Sneha**
+**IAAC MaAI · Smart Construction Studio 26/27 · Operable Futures · Group 5: Bo De Roeck, Sanjana Kiran, Sneha Sachin Shenoy**
 
-Restoring a historic facade means redrawing ornaments, cornices and hatching the way a skilled hand
-would: not only *where* the lines go, but *how* they are drawn. re:VIVE records that "how" with a
-tracked pen, learns it with AI, and hands it to a robot.
+Can a photo of a drawing become a program a robot can run, **without writing code**?
 
-We record a person drawing with an HTC Vive tracker mounted on a pen: where the tip goes, how hard
-it presses, how fast it moves and how it tilts. AI models learn the **manner** of each stroke and the
-**order** strokes are drawn in. After that, a **photo of a drawing** is enough: the pipeline finds
-the strokes, predicts how each one was drawn, and writes targets a robot can redraw.
+re:VIVE says yes. We recorded how people draw with an HTC Vive tracker on a pen, trained AI models that learn
+**how** a line is drawn (speed, pressure, tilt) and **in what order**, and built a web app that takes a photo of a
+drawing and returns a file a robot can run. The app shows the hand drawing it, simulates a Universal Robots UR5e
+arm redrawing it with every joint checked, and exports the robot CSV. No KRL, no URScript, no Rhino, no Grasshopper.
 
 <p align="center">
-  <img src="Docs/readme/cubes_recorded.gif" width="45%" alt="A real Vive pen recording being replayed">
-  &nbsp;
-  <img src="Docs/readme/cubes_from_photo.gif" width="45%" alt="A notebook sketch re-drawn by the pipeline">
+  <img src="Docs/readme/app_steps.png" width="100%" alt="The four steps of the re:VIVE web app: upload, hand simulation, robot simulation, compare and export">
 </p>
-<p align="center"><sub><b>Left:</b> a real recording with the Vive pen (session <code>cubes 01 sanj</code>), measured pen height below.
-<b>Right:</b> a phone photo of a different notebook sketch, turned into strokes and re-drawn with the <i>predicted</i>
-pressure and order. Thicker line = pressing harder; orange ring = pen on the paper, grey = pen up.</sub></p>
+<p align="center"><sub>The re:VIVE web app on the room drawing: <b>01</b> upload a photo · <b>02</b> hand simulation (strokes in order, with predicted speed, pressure and tilt) · <b>03</b> robot simulation (a UR5e redraws it, every joint checked) · <b>04</b> compare and export the robot CSV (98% of the ink drawn).</sub></p>
 
 | | |
 |---|---|
-| **Live site** | https://iaac-maai.github.io/re-VIVE_SmartConstruction_Group5_Bo_Sanjana_Sneha/ — every stroke and session replayed in 3D, training results, AI steps |
-| **Training data** | **1,837 usable strokes** · 31 sessions · 350 m of drawn line · 212,000 pen samples (as of 2026-12-07) |
-| **Models** | Manner model (bidirectional LSTM) · drawing-order model (learned policy) · photo → strokes tracer |
-| **Output** | Robot target CSV → Grasshopper |
+| **Web app** | https://claude.ai/artifact/6GUJgEmAKcGGNMJ6vDTFN7 — photo in, robot file out; source in [`Bo/app`](Bo/app) |
+| **Stroke library** | https://iaac-maai.github.io/re-VIVE_SmartConstruction_Group5_Bo_Sanjana_Sneha/ — every recorded stroke and session in 3D, training results |
+| **Pitch** | https://claude.ai/artifact/6z2UtexUPr8UGrQCeyv4C9 — the scrolling presentation (source in [`Bo/pitch`](Bo/pitch)) |
+| **Training data** | **1,979 strokes recorded**, 1,837 usable · 31 sessions · 350 m of line · 212,000 pen samples · plus 206,055 public DifferSketching strokes for pre-training |
+| **Models** | Manner model (bidirectional LSTM) · drawing-order model (learned next-stroke policy) · photo → strokes tracer |
+| **Output** | Robot CSV (11 columns per target) → simulated on a UR5e in the app · running it on a real UR arm is our future exploration |
+| **Examples in the app** | 16 drawings for everyone who opens it, from the room and vase to setting-out, MEP, formliner and sgraffito sheets |
 
 ---
 
 ## Contents
 1. [The project](#1-the-project)
 2. [How it works](#2-how-it-works)
-3. [Hardware and setup](#3-hardware-and-setup)
-4. [Recording with the Vive pen](#4-recording-with-the-vive-pen)
-5. [The training data](#5-the-training-data)
-6. [Training the manner model](#6-training-the-manner-model)
-7. [Learning the drawing order](#7-learning-the-drawing-order)
-8. [Extra data: the DifferSketching experiment](#8-extra-data-the-differsketching-experiment)
-9. [From a photo to a robot drawing](#9-from-a-photo-to-a-robot-drawing)
-10. [The website](#10-the-website)
-11. [Other parts of the project](#11-other-parts-of-the-project)
-12. [Command cheat sheet](#12-command-cheat-sheet)
-13. [Honest limits and next steps](#13-honest-limits-and-next-steps)
-14. [Repository map and branches](#14-repository-map-and-branches)
-15. [Team and references](#15-team-and-references)
+3. [The web app](#3-the-web-app)
+4. [Example drawings in the app](#4-example-drawings-in-the-app)
+5. [Hardware and setup](#5-hardware-and-setup)
+6. [Recording with the Vive pen](#6-recording-with-the-vive-pen)
+7. [The training data](#7-the-training-data)
+8. [Training the manner model](#8-training-the-manner-model)
+9. [Learning the drawing order](#9-learning-the-drawing-order)
+10. [Extra data: the DifferSketching experiment](#10-extra-data-the-differsketching-experiment)
+11. [From a photo to a robot file (command line)](#11-from-a-photo-to-a-robot-file-command-line)
+12. [The robot: why a UR5e, and how the file maps onto it](#12-the-robot-why-a-ur5e-and-how-the-file-maps-onto-it)
+13. [Results](#13-results)
+14. [Impact on AEC and smart construction](#14-impact-on-aec-and-smart-construction)
+15. [The stroke library website](#15-the-stroke-library-website)
+16. [Other parts of the project](#16-other-parts-of-the-project)
+17. [Command cheat sheet](#17-command-cheat-sheet)
+18. [Honest limits and next steps](#18-honest-limits-and-next-steps)
+19. [Repository map and branches](#19-repository-map-and-branches)
+20. [Team and references](#20-team-and-references)
 
 ---
 
 ## 1. The project
 
-Facade restoration is still largely manual. Damaged ornament is documented in photos and redrawn by
-hand, and the quality depends on the drawer's skill: the pressure in a cornice curl, the rhythm of
-hatching, which line comes first. A robot can repeat geometry, but on its own it draws every line the
-same way.
+Robots can already draw, mark, cut and engrave in construction. What stops most people from using them is the
+programming. re:VIVE is research in **no-code robot programming**: the program is a photo of a drawing.
 
-re:VIVE treats this as **learning from demonstration**:
+**Three barriers between a drawing and a robot**
+
+| | Barrier | Why it matters |
+|---|---|---|
+| 01 | **Language** | The same 100 mm pen line is `LIN` in KUKA KRL, `MoveL` in ABB RAPID and `movel` in Universal Robots URScript. Every brand needs its own specialist. |
+| 02 | **Skills and cost** | Programming is over 30% of the cost of a robot system (VDE; Wandelbots), and construction already lacks skilled labour. People who can program robots are rarer still. |
+| 03 | **Workflow** | A sketch is redrawn in CAD, scripted in Grasshopper, passed through a robot plug-in and compiled into brand code: five tools and a specialist. Only the geometry survives; how the line was drawn is lost. |
+
+**What no-code means here.** *Code*: you write the program (KRL, RAPID, URScript). *Low-code*: you connect blocks
+(Grasshopper with KUKA|prc, UR PolyScope). *No-code*: you show what you want (demonstrate, sketch, photograph) and the
+software writes the program. re:VIVE sits at the no-code end, and adds what other no-code tools leave out: the
+**manner** of the hand.
+
+**Where it sits.** Demonstration learning and calligraphy robots reproduce a hand's movement but need the movement
+recorded. Parametric tools (KUKA|prc, COMPAS FAB) give the path without the manner. Painting robots (Paul, e-David,
+FRIDA) copy the image. Handwriting recovery finds order and path from an image, but no pressure and no robot.
+**Nobody takes a photo in and gives the hand's manner out.** That corner is re:VIVE.
+
+re:VIVE treats the problem as **learning from demonstration**:
 
 | Step | What happens | Learned or designed |
 |---|---|---|
-| Perceive | Find facade elements in a photo; trace the strokes of a drawing | Segmentation: learned (in progress) · tracing: designed |
+| Perceive | Trace the strokes of a drawing from a photo | Designed (ink mask → skeleton → trace) |
 | Decide | Which stroke next, and from which end | **Learned** from recordings (order model) |
 | Generate | Pressure, speed and tilt along every stroke | **Learned** from recordings (manner model) |
-| Act | Robot redraws it | Robot targets exported to Grasshopper |
-| Check | Compare the robot's result with the original | Designed metric ([`ai/compare_result.py`](stroke_capture/ai/compare_result.py)) |
+| Act | A robot draws it | Robot CSV, simulated on a UR5e in the app |
+| Check | Compare the result with the original | Designed metric ([`ai/compare_result.py`](stroke_capture/ai/compare_result.py)) and the app's Compare view |
 
-The restoration scenario is explained in
-[`Docs/reVIVE_restoration_scenario_explained.pdf`](Docs/reVIVE_restoration_scenario_explained.pdf), and
-the reasoning about what is AI here (and what isn't) is in [`stroke_capture/ai/README.md`](stroke_capture/ai/README.md).
+> The project started as a façade-restoration scenario ([`Docs/reVIVE_restoration_scenario_explained.pdf`](Docs/reVIVE_restoration_scenario_explained.pdf),
+> [`revive_mock/`](revive_mock/)). It has since been reframed around no-code robot programming for AEC; the recordings,
+> models and pipeline are the same.
 
 ## 2. How it works
 
 ```
- RECORD                         LEARN                                  USE
- ┌──────────────────────┐       ┌──────────────────────────────┐       ┌───────────────────────────────┐
- │ Vive tracker on a pen│       │ manner model (BiLSTM):       │       │ photo of a drawing            │
- │ → tip x, y, height,  │──────►│  stroke shape → pressure,    │       │  → strokes (photo_to_strokes) │
- │   speed, tilt, ~90 Hz│       │  speed, tilt along the stroke│──────►│  → order + direction (learned)│
- │ strokes found        │       │ order model:                 │       │  → manner (learned)           │
- │ automatically        │──────►│  which stroke next, which end│──────►│  → robot CSV → Grasshopper    │
- └──────────────────────┘       └──────────────────────────────┘       └───────────────────────────────┘
+ RECORD                        LEARN                                USE (the web app)
+ ┌─────────────────────┐       ┌─────────────────────────────┐      ┌────────────────────────────────────┐
+ │ Vive tracker on pen │       │ manner model (BiLSTM):      │      │ 01 photo of a drawing              │
+ │ → tip x, y, depth,  │──────►│  stroke shape → pressure,   │      │    → strokes (photo_to_strokes)    │
+ │   speed, tilt, 90 Hz│       │  speed, tilt per point      │─────►│    → order + direction (learned)   │
+ │ strokes found       │       │ order model:                │      │ 02 hand simulation (manner)        │
+ │ automatically       │──────►│  which stroke next, which end│────►│ 03 robot simulation (UR5e, checks) │
+ │ + DifferSketching   │       │ pre-trained on 206,055      │      │ 04 compare + export robot CSV      │
+ │   206,055 strokes   │       │ tablet strokes              │      │    → UR robot (future exploration) │
+ └─────────────────────┘       └─────────────────────────────┘      └────────────────────────────────────┘
 ```
 
-**One rule for every learned part:** it has to beat a simple non-AI rule on drawings it has **never
-seen**, and when it doesn't, we report it as worse.
+**One rule for every learned part:** it has to beat a simple non-AI rule on drawings it has **never seen**, and
+when it doesn't, we report it as worse.
 
-## 3. Hardware and setup
+## 3. The web app
 
+The app lives in [`Bo/`](Bo/) ([README](Bo/README.md)): a web app (React + TypeScript + Vite, three.js for the robot)
+that works on a phone and a laptop, and a pipeline server (FastAPI) that runs the team's pipeline in
+[`stroke_capture/pipeline`](stroke_capture/pipeline) without changing it.
+
+| Step | Tone | What you see |
+|---|---|---|
+| 01 Upload | white | A photo, scan or robot CSV and the sheet size. The sheet is found, the drawing traced |
+| 02 Hand simulation | cobalt | A marker on paper in 3D, drawing the strokes in the learned order, with live speed, pressure, tilt and lean |
+| 03 Robot simulation | black | A UR3e / UR5e / UR10e arm in 3D redrawing it. Reach, wrist singularity, stretched elbow, arm flips and joint speed against the e-Series limits are checked at every target |
+| 04 Compare & export | neon | How close the robot line is to the ink (98% of the ink drawn for the room), checks, model or path-only file, dry run +30 mm, CSV download |
+
+What is real and what is a stand-in (from [`Bo/README.md`](Bo/README.md)): the robot CSV parser, the timeline and
+the UR kinematics (official DH parameters, closed-form IK, tested on 600 random poses) are real. The robot's housings
+are simplified, sign-in is a demo only, and projects are stored in the visitor's browser.
+
+### Run it
+
+You need **Node.js 20+** and **[uv](https://docs.astral.sh/uv/)**.
+
+```bash
+cd Bo/app && npm install && cd ../server && uv sync     # once
+```
+
+Two terminals, from `Bo/app`:
+
+```bash
+npm run server    # pipeline server on :8000 (only needed for "photo of a drawing")
+npm run dev       # the app on http://localhost:5173
+```
+
+The server looks for the pipeline in a `repo_tmp` folder next to `Bo` (Bo's set-up). In this repository, point it at
+the pipeline and model first:
+
+```powershell
+# Windows PowerShell, from Bo/app
+$env:REVIVE_PIPELINE = (Resolve-Path ..\..\stroke_capture\pipeline).Path
+$env:REVIVE_MODEL = (Resolve-Path ..\..\stroke_capture\pipeline\examples\house\model.pt).Path
+npm run server
+```
+
+```bash
+# macOS / Linux, from Bo/app
+REVIVE_PIPELINE="$(pwd)/../../stroke_capture/pipeline" \
+REVIVE_MODEL="$(pwd)/../../stroke_capture/pipeline/examples/house/model.pt" npm run server
+```
+
+Check before every change: `npm run check:all` (TypeScript, ESLint, unit tests, build, Ruff, server tests).
+Shareable build: `npm run build:share` writes `Bo/app/dist-share/`, the version published at the app link.
+
+## 4. Example drawings in the app
+
+Everyone who opens the app finds 16 example drawings on **Your drawings**, each a ready project they can open in
+the hand simulation, the robot simulation and the export.
+
+<img src="Docs/readme/app_examples.png" width="100%" alt="The 16 example drawings in the app with their stroke counts">
+
+| Example | Shows | Strokes |
+|---|---|---|
+| Room · Vase | Pen sketches (the original two) | 412 · 493 |
+| Façade panels · Parametric panel | Panel patterns for façades | 908 · 1,124 |
+| Drill & anchor points · MEP wall routes · Site graphics | On-site marking | 483 · 172 · 233 |
+| Plumbing marking · Fabrication elevation | Contractor drawings | 320 · 533 |
+| Engraved panel · Formliner · Tile pattern | Prefab and surfaces | 141 · 154 · 347 |
+| Feature wall · Sgraffito panel | Interiors and craft finishes | 165 · 216 |
+| Robot test sheet · Marking check sheet | Training and quality checks | 166 · 228 |
+
+Every example is a folder in [`Bo/app/public/samples/`](Bo/app/public/samples/) (`drawing.jpg`, `model_robot.csv`,
+`path_only_robot.csv`, `meta.json`), made by the same pipeline as the server. To add one, put the image in
+[`Bo/samples_src/`](Bo/samples_src/), give it an id, name and sheet size in `samples.json`, and run from `Bo/server`:
+
+```bash
+uv run python scripts/make_samples.py                 # all drawings in Bo/samples_src
+uv run python scripts/make_samples.py --only facade   # one again
+uv run python scripts/make_samples.py --remove tile   # take one out
+```
+
+The script writes the folders, `public/samples/index.json` and `src/lib/samples.generated.ts`, the list the app
+reads. Room and vase stay first and are offered on the New drawing page too.
+
+## 5. Hardware and setup
 | | |
 |---|---|
 | Tracking | HTC Vive tracker on a pen, SteamVR base stations, Windows PC with SteamVR running |
 | Drawing surface | Any flat board, calibrated by touching its corners with the pen |
-| Robot side | Rhino + Grasshopper reads the exported CSV ([`gh_read_strokes.py`](stroke_capture/pipeline/gh_read_strokes.py)) |
+| Robot side | The web app simulates a UR5e from the exported CSV; Rhino + Grasshopper can also read it ([`gh_read_strokes.py`](stroke_capture/pipeline/gh_read_strokes.py)) |
 | Software | Python 3.10+; `openvr`, `numpy`, `matplotlib` for recording; `torch` for training |
 
 ```bash
@@ -106,14 +206,13 @@ OpenVR is opened in background mode, so recording runs next to the `tracker_udp.
 stream from the `HRC-HTCVIVE-PORTABLE` package. Training, the photo pipeline and the website don't
 need the Vive and run on any machine.
 
-## 4. Recording with the Vive pen
-
+## 6. Recording with the Vive pen
 1. **Calibrate the tip** (`python calibrate_tip.py`, once per tracker mount): put the tip in a dent and
    rock the pen for 15 s. The tracker only sees its puck; this finds the tip in the puck's frame
    (aim for RMS < 1 mm).
 2. **Calibrate the board** (`python calibrate_board.py --out board.json`, once per board placement):
    touch 3–4 corners. This fits the drawing plane.
-3. **Record** (`python record.py --board board.json --label "cornice curl 01" --layer EXISTING`): the
+3. **Record** (`python record.py --board board.json --label "waves 01" --layer EXISTING`): the
    tracker is streamed at ~90 Hz. Strokes are split **automatically** from the tip's height above the
    board: contact below 2 mm, lift-off above 5 mm. No button press per stroke.
 4. **Check** (`python view.py sessions/<id>`) and **add to the database**
@@ -123,8 +222,7 @@ need the Vive and run on any machine.
 Each session keeps the raw motion, the detected strokes and the pen plane at every sample, so
 Grasshopper can rebuild the pen on the board. Full instructions: [`stroke_capture/README.md`](stroke_capture/README.md).
 
-## 5. The training data
-
+## 7. The training data
 <img src="Docs/readme/training_data_gallery.png" width="100%" alt="16 recorded sessions drawn as line drawings, line width by pen pressure">
 
 | | |
@@ -150,7 +248,7 @@ Retraining on all of it is the next step.
 
 Printable [drawing sheets](stroke_capture/ai/sheets/drawing_sheets.pdf) (house, cornices, windows,
 balustrades, rosettes, hatching) set what to record next, so the data moves from test shapes toward
-facade elements.
+architectural elements.
 
 ### What a stroke looks like
 
@@ -225,8 +323,7 @@ The table is generated by [`Docs/readme/make_media.py`](Docs/readme/make_media.p
 how flat the calibrated board was (lower is better); sessions above ~1 mm have noisier pen height.
 </details>
 
-## 6. Training the manner model
-
+## 8. Training the manner model
 **Task:** from the shape of a stroke only (what a photo shows), predict along the stroke:
 pen **height above the board** (a stand-in for pressure), **speed** and **tilt**.
 
@@ -278,8 +375,7 @@ more, and more varied, data rather than a bigger model.
 Run your own: `cd stroke_capture && python experiment.py --name my_run`. The result is saved in
 `data/training/runs/` and appears on the website's Training page.
 
-## 7. Learning the drawing order
-
+## 9. Learning the drawing order
 A photo doesn't show which stroke came first, or which end the pen started from. Our recordings do,
 so [`ai/order_model.py`](stroke_capture/ai/order_model.py) learns a next-stroke policy from them,
 using only features a photo also has: the jump from the last stroke, whether it touches it, where each
@@ -293,8 +389,7 @@ end sits, which way the stroke runs, how much it bends at the start, and its len
 - On the **pieces a photo is traced into**, every method falls to about 50%: a piece cut out of a
   line loses that cue. Details and the photo-piece experiment: [`ai/README.md`](stroke_capture/ai/README.md).
 
-## 8. Extra data: the DifferSketching experiment
-
+## 10. Extra data: the DifferSketching experiment
 Can a large public dataset make up for having only ~1,000 recorded strokes? We tested
 **[DifferSketching](https://chufengxiao.github.io/DifferSketching/)** (SIGGRAPH Asia 2022): 3,614
 tablet sketches of 3D objects by 106 people, 206,055 strokes with pen pressure and timing (no tilt).
@@ -323,8 +418,7 @@ on our recordings. Compared with training on recordings only, **leave-one-sessio
 > and [`20261204_095821_lstm_loso_recordings_only`](stroke_capture/data/training/runs/20261204_095821_lstm_loso_recordings_only/).
 > The raw dataset (~2 GB) is not in git: download it into `stroke_capture/data/external/`.
 
-## 9. From a photo to a robot drawing
-
+## 11. From a photo to a robot file (command line)
 **Example: a notebook sketch of three hatched cubes**, photographed on ruled paper
 ([`pipeline/examples/cubes/`](stroke_capture/pipeline/examples/cubes/)):
 
@@ -340,7 +434,7 @@ on our recordings. Compared with training on recordings only, **leave-one-sessio
    tilt for every point.
 4. **Export for the robot** ([`export_robot.py`](stroke_capture/pipeline/export_robot.py)): 2,045 robot
    targets (drawing + pen-up travel, tool direction, speed) →
-   [`gh_read_strokes.py`](stroke_capture/pipeline/gh_read_strokes.py) in Grasshopper.
+   the app's robot simulation, or [`gh_read_strokes.py`](stroke_capture/pipeline/gh_read_strokes.py) in Grasshopper.
 
 The same chain on a simpler drawing:
 
@@ -354,11 +448,109 @@ python pipeline/predict.py sheet_strokes.json --model <run>/model.pt --out-prefi
 python pipeline/export_robot.py sheet_B_model.json --name sheet_B --image sheet.jpg
 ```
 
-More on the pipeline: [`stroke_capture/pipeline/README.md`](stroke_capture/pipeline/README.md).
+The web app runs exactly this chain through its server (section 3). More on the pipeline: [`stroke_capture/pipeline/README.md`](stroke_capture/pipeline/README.md).
 
-## 10. The website
+## 12. The robot: why a UR5e, and how the file maps onto it
 
-**https://iaac-maai.github.io/re-VIVE_SmartConstruction_Group5_Bo_Sanjana_Sneha/**
+**Why a Universal Robots arm**
+
+| | |
+|---|---|
+| Works next to people | Collaborative arm: studio or site, no cage, after a risk assessment |
+| Takes plain text over the network | URScript sent from the app over Wi-Fi (port 30002): nothing to compile |
+| Specs fit drawing | UR5e: 850 mm reach · ±0.03 mm repeatability · ±360° and 180°/s per joint |
+| Feels the pen | Force/torque sensor at the flange: force mode can hold the pen pressure |
+
+The usual route, Rhino → Grasshopper → KUKA|prc → KRL file → KUKA, becomes **app → CSV → URScript → UR5e**.
+
+**Same quantities, same units as the pendant**
+
+| re:VIVE app | UR · pendant / URScript | KUKA · smartPAD / KRL |
+|---|---|---|
+| J1–J6 angles | Base, Shoulder, Elbow, Wrist 1–3 · ±360° | A1–A6 · limits per model |
+| speed vs limit | 180°/s per joint (UR5e) | per model, in machine data |
+| pen tip X, Y · mm | TCP pose: mm on the pendant, m in URScript | X, Y, Z in mm |
+| pen tilt nx, ny, nz | rotation vector RX, RY, RZ | Euler angles A, B, C |
+| speed · mm/s | `movel` v = mm/s ÷ 1000 (m/s) | `$VEL.CP` in m/s |
+| one CSV line | one `movel(pose_trans(board, p[…]))` | one `LIN`, usually via KUKA|prc |
+| reach 0.85 m | UR5e: 850 mm | depends on model |
+
+**In simulation.** A UR5e in Blender ([`Bo/blender/robot_cell.py`](Bo/blender/robot_cell.py)) runs the room file:
+5,063 targets, all in reach, 7.55 m of line. The app's checks flag 1,266 places where a joint would move faster than
+its limit, mostly where the predicted tilt changes 1–3° between targets a few milliseconds apart. A real UR would
+slow down there. These checks are what we look at before a real robot runs a file.
+
+**Future exploration: running the file on a UR arm.** Nothing has run on a robot yet.
+
+1. **Teach the board.** With the pen tip as the tool point, touch P1 (origin), P2 (along X) and P3 (in the plane).
+   The robot stores the board as a plane feature: the same three corners we use for the Vive board.
+2. **Load the file.** Each CSV row becomes `movel(pose_trans(board, p[x, y, z, rx, ry, rz]), a, v, r)`, mm → m.
+3. **Draw.** Blend the 2 mm targets, lift 20 mm between strokes, stay under 0.25 m/s.
+4. **Check.** RTDE (port 30004) logs the real tip speed; `ai/compare_result.py` scores a photo of the result.
+
+Interfaces: URScript on 30002, RTDE on 30004, Dashboard on 29999 (load, play, stop). Test on URSim first, then a
+dry run 30 mm above the board. Pressure needs a spring-loaded pen holder or UR force mode.
+
+## 13. Results
+
+Measured on sessions and drawings the models never saw.
+
+| | Result | Against |
+|---|---|---|
+| **Speed** (manner model, leave-one-session-out, 18 sessions, 1,075 strokes, DifferSketching pre-training) | **81 mm/s** error | 90–92 mm/s for the non-AI rules (average stroke, two-thirds power law) |
+| **Order** (learned next-stroke policy) | **64%** right starting end | 39% for a top-left rule |
+| **Tracing** (app Compare view, room example) | **98%** of the ink within 1 mm of the robot line | — |
+
+**Full chain on a drawing outside the training set** (error against the recorded hand, lower is better;
+[`pipeline/examples/demo_metrics.json`](stroke_capture/pipeline/examples/demo_metrics.json)):
+
+| | Depth | Speed | Tilt |
+|---|---|---|---|
+| A · path only (one speed, one depth) | 1.36 mm | 71 mm/s | 9.2° |
+| **B · model** | **1.01 mm** | **57 mm/s** | **6.3°** |
+
+**What broke, and what we did next**
+
+| Tried | What happened | What we did |
+|---|---|---|
+| More inputs to the manner model | Worse on every target (−9.2%) | Back to shape only; depth per session |
+| Pressure from the pen | Board noise ±2–5 mm ≈ the signal | Board fit logged; 4 bad sessions out |
+| 206,055 public strokes for order | Order got worse: 64% → 47% | Order stays on our recordings |
+| 640 simulated strokes | It learned the rules we wrote | Record real variety: 8 drawing sheets |
+| Direction from a photo | 64% on whole strokes → ~50% on traced pieces | Train on pieces: next stroke 31% → 35% |
+
+**Key finding:** speed transfers from the hand to the model today. Pressure and tilt are limited by measurement,
+not by the model. Better measurement, not a bigger model, is the lever.
+
+## 14. Impact on AEC and smart construction
+
+In construction the drawing is already the language: sketches on site, marked-up plans, pattern drawings for panels.
+re:VIVE makes it the robot program.
+
+| On site | Prefab | Design & interiors | Training & QA |
+|---|---|---|---|
+| Mark a site change on the slab | Engrave and score panels | 1:1 mock-ups for clients | Teach robotics with a pen |
+| Drill and anchor points | Formliners for concrete | Feature walls and wall drawings | Robot draws, photographs, scores itself |
+| MEP routes on walls | Sealant and adhesive beads | Craft finishes: sgraffito, incision | |
+| Cut lines on boards and tiles | Setting-out lines on panels | | |
+| Site graphics and safety zones | | | |
+
+**Now** in the app (studio, fab lab, teaching) · **next** with a tool swap or a fixed board (prefab) · **later** with
+a mobile base and site positioning (on-site marking). Layout and drilling robots (Dusty FieldPrinter, HP SitePrint,
+Hilti Jaibot) already work from a BIM or CAD model; re:VIVE covers what is drawn on site and never makes it into the
+model.
+
+**Who benefits:** the architect sketches and gets a robot drawing without a script; the engineer checks the path
+before material; the contractor sends a file, not a specialist; the client approves the simulation; the artisan keeps
+the hand in the work; fab labs and schools teach robotics with a pen; researchers get an open stroke library.
+
+- **Social:** robots for everyone who draws.
+- **Economic:** no programmer per project; one file format instead of a script per job and per robot brand.
+- **Material:** simulate before you draw; errors are caught in the app, not in material.
+
+## 15. The stroke library website
+**https://iaac-maai.github.io/re-VIVE_SmartConstruction_Group5_Bo_Sanjana_Sneha/** — the recorded data and training
+(the app itself is in section 3).
 
 | Page | What it shows |
 |---|---|
@@ -373,17 +565,19 @@ published by GitHub Actions ([`.github/workflows/pages.yml`](.github/workflows/p
 to `main` or `stroke-capture`. Local preview:
 `cd stroke_capture && python site_build.py --serve` → http://127.0.0.1:8000.
 
-## 11. Other parts of the project
+## 16. Other parts of the project
 
 | Part | What it is | Status |
 |---|---|---|
-| [`revive_mock/`](revive_mock/) | Streamlit prototype of the restoration workspace: upload a facade photo, annotate strokes as EXISTING / INFERRED / PROPOSED, preview repeats, export DXF | Prototype, no trained AI |
-| Facade segmentation (branch [`cmp-facade-segmentation`](https://github.com/iaac-maai/re-VIVE_SmartConstruction_Group5_Bo_Sanjana_Sneha/tree/cmp-facade-segmentation)) | DeepLabV3 fine-tuned on the [CMP Facade Database](https://cmp.felk.cvut.cz/~tylecr1/facade/) to find windows, cornices, balconies in a photo | Script written, not trained yet |
-| [`stroke_capture/ai/`](stroke_capture/ai/) | Order model, drawing sheets, facade element library, photo-split evaluation, result comparison | Working |
-| [`Docs/`](Docs/) | Restoration scenario PDF, project notebook, tensor → JSON notebook | — |
+| [`Bo/`](Bo/) | Web app, pipeline server, Blender robot cell, pitch source, design drafts | Working ([README](Bo/README.md)) |
+| [`Bo/samples_src/`](Bo/samples_src/) + [`Bo/server/scripts/make_samples.py`](Bo/server/scripts/make_samples.py) | The example drawings and the script that turns them into app examples | Working |
+| [`about_the_project_reVIVE.ipynb`](about_the_project_reVIVE.ipynb) | The project in one notebook: question, data, method, results, app, robot, AEC impact | Up to date |
+| [`stroke_capture/ai/`](stroke_capture/ai/) | Order model, drawing sheets, element library, photo-split evaluation, result comparison | Working |
+| [`revive_mock/`](revive_mock/) | Early Streamlit prototype from the façade-restoration phase: annotate a photo, export DXF | Prototype, no trained AI |
+| Facade segmentation (branch [`cmp-facade-segmentation`](https://github.com/iaac-maai/re-VIVE_SmartConstruction_Group5_Bo_Sanjana_Sneha/tree/cmp-facade-segmentation)) | DeepLabV3 on the CMP Facade Database | Script written, not trained |
+| [`Docs/`](Docs/) | Restoration scenario PDF (earlier framing), tensor → JSON notebook, README media | — |
 
-## 12. Command cheat sheet
-
+## 17. Command cheat sheet
 All from `stroke_capture/`:
 
 | Goal | Command |
@@ -395,51 +589,77 @@ All from `stroke_capture/`:
 | Dataset totals | `python stroke_db.py stats` |
 | Save and push (Windows) | `save_and_push.bat` (or `python publish.py`) |
 | Train and score a model | `python experiment.py --name my_run` |
-| Photo → robot | see [section 9](#9-from-a-photo-to-a-robot-drawing) |
+| Photo → robot | see [section 11](#11-from-a-photo-to-a-robot-file-command-line) |
 | Website preview | `python site_build.py --serve` |
 | Tests | `python -m pytest tests` |
 | Rebuild this README's graphs | `python ../Docs/readme/make_media.py` |
 
-## 13. Honest limits and next steps
+From `Bo/app` (the web app):
+
+| Goal | Command |
+|---|---|
+| Install | `npm install` · `cd ../server && uv sync` |
+| Run the app / the pipeline server | `npm run dev` · `npm run server` |
+| Check everything | `npm run check:all` |
+| Shareable build | `npm run build:share` |
+| Make the example drawings (from `Bo/server`) | `uv run python scripts/make_samples.py` |
+
+## 18. Honest limits and next steps
 
 | Limit | What we do next |
 |---|---|
-| Latest models trained on 1,075 of 1,837 strokes | Retrain the manner and order models on the full dataset |
+| Nothing has been drawn by a real robot yet; every score comes from simulation and tracing | Run a CSV on a UR arm (URSim first, then a dry run), photograph it, score it with `ai/compare_result.py` |
+| Joint-speed warnings in the robot simulation (1,266 on the room) where the predicted tilt changes fast | Smooth the tilt along each stroke before export, or let the UR slow down and report the real time |
 | Pressure and tilt are not beaten yet; board calibration noise is as large as the signal | Re-level boards; label who drew each session so tilt can be learned per person |
+| Latest models trained on 1,075 of 1,837 usable strokes | Retrain the manner and order models on the full dataset |
 | The model memorises sessions (flat held-out loss) | More varied recordings from the drawing sheets; more drawers |
-| Direction from a photo is ~50% on traced pieces | Use line width at each end (ink is heavier where the pen lands) |
-| Dense hatching splits into many pieces | Trace fills as regions instead of lines |
-| Facade photos: segmentation model not trained yet | Train the DeepLabV3 script on the CMP facade set |
-| Nothing drawn by the robot yet | Run the CSV through Grasshopper, photograph the result, score it with `ai/compare_result.py` |
+| Direction from a photo is ~50% on traced pieces | Use the line width at each end (ink is heavier where the pen lands) |
+| Dense hatching and filled areas trace as outlines and many pieces | Trace fills as regions instead of lines |
+| The app's server expects Bo's `repo_tmp` layout; some server tests need it | Default to `stroke_capture/pipeline` in this repository |
 
-## 14. Repository map and branches
+## 19. Repository map and branches
 
 | Path | What |
 |---|---|
-| [`stroke_capture/`](stroke_capture/) | Recording, stroke detection, database, website, model training ([README](stroke_capture/README.md)) |
+| [`Bo/app/`](Bo/app/) | The re:VIVE web app (React, TypeScript, Vite, three.js) and its example drawings in `public/samples/` |
+| [`Bo/server/`](Bo/server/) | Pipeline server (FastAPI) and `scripts/make_samples.py` |
+| [`Bo/samples_src/`](Bo/samples_src/) | Source images and settings of the app's example drawings |
+| [`Bo/blender/`](Bo/blender/) · [`Bo/pitch/`](Bo/pitch/) | UR5e robot cell render · pitch source and figures |
+| [`stroke_capture/`](stroke_capture/) | Recording, stroke detection, database, stroke library website, model training ([README](stroke_capture/README.md)) |
 | [`stroke_capture/pipeline/`](stroke_capture/pipeline/) | Photo → strokes → model → robot CSV ([README](stroke_capture/pipeline/README.md)) |
-| [`stroke_capture/ai/`](stroke_capture/ai/) | Order model, drawing sheets, facade elements, result check ([README](stroke_capture/ai/README.md)) |
+| [`stroke_capture/ai/`](stroke_capture/ai/) | Order model, drawing sheets, element library, result check ([README](stroke_capture/ai/README.md)) |
 | [`stroke_capture/data/`](stroke_capture/data/) | All recordings, database, CSVs, training tensors, training runs |
-| [`stroke_capture/web/`](stroke_capture/web/) | Website front end (3D pen viewer) |
+| [`stroke_capture/web/`](stroke_capture/web/) | Stroke library front end (3D pen viewer) |
 | [`stroke_capture/tests/`](stroke_capture/tests/) | Stroke detection tests on simulated recordings |
-| [`revive_mock/`](revive_mock/) | Streamlit restoration-workspace prototype |
-| [`Docs/`](Docs/) | Project explainer, notebooks |
-| [`Docs/readme/`](Docs/readme/) | Graphs and animations in this README, and the script that makes them |
+| [`revive_mock/`](revive_mock/) | Early Streamlit prototype (restoration phase) |
+| [`Docs/`](Docs/) · [`Docs/readme/`](Docs/readme/) | Project documents · graphs and animations in this README |
+| [`about_the_project_reVIVE.ipynb`](about_the_project_reVIVE.ipynb) | The whole project in one notebook |
 
 | Branch | Purpose |
 |---|---|
 | `main` | Stable version; GitHub's front page |
-| `stroke-capture` | Day-to-day work: recordings, training, pipeline, website. Merged into `main` by pull request |
+| `stroke-capture` | Day-to-day work on recordings, training, pipeline, website |
+| `bo-app` | The web app and pipeline server (merged, PR #7) |
+| `add-aec-examples` | The 14 AEC example drawings in the app (merged, PR #8) |
 | `differsketching-pretrain` | The DifferSketching experiment (merged) |
 | `cmp-facade-segmentation` | Facade segmentation training script |
 
-## 15. Team and references
+## 20. Team and references
 
-**Bo De Roeck, Sanjana Kiran, Sneha Sachin Shenoy** — IAAC, Smart Construction Studio 2026/27.
-Façade restoration with generative AI through human–computer interaction.
+**Bo De Roeck, Sanjana Kiran, Sneha Sachin Shenoy** — IAAC MaAI, Smart Construction Studio 2026/27, Operable Futures.
 
-- Xiao, C., Su, W., Liao, J., Lian, Z., Song, Y.-Z., Fu, H. *DifferSketching: How Differently Do People
-  Sketch 3D Objects?* ACM Transactions on Graphics (SIGGRAPH Asia), 2022.
-- Tyleček, R., Šára, R. *Spatial Pattern Templates for Recognition of Objects with Regular Structure.*
-  GCPR 2013 (CMP Facade Database).
+- Xiao, C. et al. *DifferSketching: How Differently Do People Sketch 3D Objects?* ACM TOG (SIGGRAPH Asia), 2022.
+- Ravichandar, H. et al. *Recent Advances in Robot Learning from Demonstration.* Annual Review of Control, Robotics, and Autonomous Systems, 2020.
+- Ijspeert, A. et al. *Dynamical Movement Primitives.* Neural Computation, 2013.
+- Ha, D., Eck, D. *A Neural Representation of Sketch Drawings* (sketch-rnn). ICLR, 2018.
+- Lacquaniti, F., Terzuolo, C., Viviani, P. *The law relating the kinematic and figural aspects of drawing movements.* Acta Psychologica 54, 1983.
+- Berio, D. et al. *Image-driven robot drawing with rapid lognormal movements.* 2025. arXiv:2507.03166
+- Schaldenbrand, P., McCann, J., Oh, J. *FRIDA.* ICRA 2023 · Tresset & Leymarie, *Paul*, 2013 · Deussen et al., *e-David*, 2012.
+- Zhi et al. 2024 (CMU); Bhaskar et al. *Sketch-to-Skill*, 2025 · Bhunia et al. 2018; *TRACE*, ICDAR 2021.
+- Liang, C.-J., Wang, X., Kamat, V., Menassa, C. *Human–Robot Collaboration in Construction.* ASCE, 2021.
+- Hu, Yu, Chandramouli, Liang. *Robot skill learning for construction tasks.* 2025. arXiv:2512.14031
+- Brugnaro & Hanna 2017–18 (Bartlett UCL); Shaked et al., Automation in Construction 129, 2021; Mitterberger et al., *Interactive robotic plastering*, CHI 2022.
+- Wandelbots TracePen · KUKA|prc · COMPAS FAB · Universal Robots (URScript, RTDE, URSim) · HP SitePrint · Dusty Robotics FieldPrinter · Hilti Jaibot.
+- VDE; A3 robotics in construction; Zurich, *Beyond 2030* (2026).
+- Tyleček, R., Šára, R. *Spatial Pattern Templates for Recognition of Objects with Regular Structure.* GCPR 2013 (CMP Facade Database).
 - HTC Vive tracking through [OpenVR](https://github.com/ValveSoftware/openvr) / [pyopenvr](https://github.com/cmbruns/pyopenvr).
