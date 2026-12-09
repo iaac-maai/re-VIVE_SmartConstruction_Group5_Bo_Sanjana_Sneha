@@ -1,0 +1,26 @@
+[project]
+name = "revive-server"
+version = "0.1.0"
+description = "re:VIVE app server: runs the team's pipeline (photo -> strokes -> manner -> robot CSV) without changing it"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "python-multipart>=0.0.9",
+  "numpy",
+  "scipy",
+  "scikit-image",
+  "pillow",
+  "torch",
+  "pillow-heif>=1.9.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx2", "ruff>=0.6"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

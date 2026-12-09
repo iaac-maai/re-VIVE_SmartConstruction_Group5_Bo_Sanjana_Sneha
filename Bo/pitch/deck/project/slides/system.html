@@ -1,0 +1,17 @@
+<section id="system" class="t-white" data-transition="fade">
+<h2 class="h in" style="--i:0">One photo in, one robot file out.</h2>
+<div class="in" style="--i:2;margin-top:52px;display:flex;flex-direction:column;gap:14px">
+<p class="cap soft">In your browser · React, three.js</p>
+<div class="lane"><p class="step">Upload a photo</p><p class="arrow">→</p><p class="step">Hand simulation</p><p class="arrow">→</p><p class="step">Robot simulation</p><p class="arrow">→</p><p class="step">Compare and export</p></div>
+<div style="display:flex;gap:120px;padding:6px 0 6px 60px"><p class="cap">photo ↓</p><p class="cap">↑ robot file</p></div>
+<p class="cap soft">On our server · Python, FastAPI, PyTorch</p>
+<div class="lane"><p class="step">Trace the lines</p><p class="arrow">→</p><p class="step learned">Order ✳</p><p class="arrow">→</p><p class="step learned">Manner ✳</p><p class="arrow">→</p><p class="step">Write the robot file</p></div>
+</div>
+<div class="in" style="--i:4;display:flex;gap:48px;margin-top:56px">
+<div style="flex:1;border-top:2px solid #0B0B0F;padding-top:20px;display:flex;flex-direction:column;gap:8px"><p class="cap"><b>Order ✳</b></p><p class="cap">a learned next-stroke policy: which stroke comes next, and from which end</p></div>
+<div style="flex:1;border-top:2px solid #0B0B0F;padding-top:20px;display:flex;flex-direction:column;gap:8px"><p class="cap"><b>Manner ✳</b></p><p class="cap">a bidirectional LSTM: the line’s shape in; speed, pressure and tilt out, at every point</p></div>
+<div style="flex:1;border-top:2px solid #0B0B0F;padding-top:20px;display:flex;flex-direction:column;gap:8px"><p class="cap"><b>Robot file</b></p><p class="cap">one row per target: x, y, depth, tool direction, speed; read by Grasshopper</p></div>
+</div>
+<div class="foot"><p>02 · What we built · ✳ learned from our recordings; everything else is designed</p><p class="pg"></p></div>
+<aside>Bo. The browser does what you see; the server does the thinking. Two steps are learned from our recordings: the order and the manner. Tracing and writing the file are designed, and we say so. Nobody writes robot code: the CSV goes straight into Grasshopper.</aside>
+</section>

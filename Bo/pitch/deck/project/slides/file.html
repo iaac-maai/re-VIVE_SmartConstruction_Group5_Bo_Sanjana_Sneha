@@ -1,0 +1,19 @@
+<section id="file" class="t-neon" data-transition="fade">
+<div class="split" style="height:792px;align-items:center">
+<div style="width:560px;display:flex;flex-direction:column;gap:40px">
+<h2 class="h in" style="--i:0">One file for the robot.</h2>
+<p class="say in" style="--i:1">No robot code written. Grasshopper reads the file; the robot draws it.</p>
+</div>
+<div class="grow in" style="--i:2;display:flex;flex-direction:column;gap:18px">
+<pre aria-label="The first rows of the room example's robot file" style="margin:0;padding:28px 0;border-top:2px solid #0B0B0F;border-bottom:2px solid #0B0B0F;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:24px;line-height:1.7;white-space:pre"><b>stroke,i,kind,x,y,z,nx,ny,nz,speed_mm_s,t_s</b>
+0,-1,travel,47.7833,209.15,20.0,0.0,0.0,-1.0,150.0,
+0,0,draw,47.7833,209.15,-0.5,-0.1166,0.481,-0.869,169.0872,0.0
+0,1,draw,47.9167,207.1749,-0.5,-0.1167,0.471,-0.8744,186.2384,0.0111
+0,2,draw,48.0602,205.1988,-0.5,-0.1112,0.4611,-0.8804,198.8421,0.0214
+…</pre>
+<p class="cap">model_robot.csv · 5,063 rows, one per target: where, how deep, which way the pen leans, how fast</p>
+</div>
+</div>
+<div class="foot"><p>02 · What we built · step 04 · the room example in the app, 8 Dec 2026</p><p class="pg"></p></div>
+<aside>Bo. Step four: one CSV. Each row is a target: position, depth into the paper, the pen's direction, and the speed the model gave it. That is the whole hand-off; nobody writes robot code. Then let's see it run.</aside>
+</section>
