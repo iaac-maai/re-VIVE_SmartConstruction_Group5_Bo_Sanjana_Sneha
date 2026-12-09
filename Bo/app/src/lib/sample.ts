@@ -1,6 +1,7 @@
 import { DEFAULT_CELL } from "./ur/plan";
 import { newId, type Project } from "./projects";
 import { asset } from "./asset";
+import { GENERATED_SAMPLES } from "./samples.generated";
 
 const fetchText = async (url: string) => {
   const r = await fetch(url);
@@ -18,13 +19,25 @@ const toDataUrl = (blob: Blob) =>
 
 export { toDataUrl };
 
-/** The two example drawings, traced by this app's server (tracer detail-2, learned order) on 8 Dec 2026. */
-export const SAMPLES = [
-  { id: "room", name: "Room (example)", strokes: 412 },
-  { id: "vase", name: "Vase (example)", strokes: 493 },
-] as const;
+/** One example drawing, shown to every visitor. Files: public/samples/<id>/ (drawing.jpg, robot files, meta.json). */
+export interface Sample {
+  id: string;
+  name: string;
+  /** The card's call to action, e.g. "Try the vase". */
+  label: string;
+  strokes: number;
+  /** Also offered on the New drawing page ("Or try the …"). */
+  featured?: boolean;
+}
 
-export type SampleId = (typeof SAMPLES)[number]["id"];
+/**
+ * The example drawings. Room and vase were traced by this app's server (tracer detail-2, learned order) on
+ * 8 Dec 2026; the others come from Bo/samples_src through Bo/server/scripts/make_samples.py, which writes
+ * samples.generated.ts. Add a drawing there and run the script; do not edit the list by hand.
+ */
+export const SAMPLES: readonly Sample[] = GENERATED_SAMPLES;
+
+export type SampleId = string;
 
 /** One example drawing as a ready project: photo, both robot files and the measured line widths. */
 export async function sampleProject(owner: string, id: SampleId = "room"): Promise<Project> {
@@ -38,7 +51,7 @@ export async function sampleProject(owner: string, id: SampleId = "room"): Promi
   return {
     id: newId(),
     owner,
-    name: SAMPLES.find((x) => x.id === id)!.name,
+    name: SAMPLES.find((x) => x.id === id)?.name ?? id,
     createdAt: new Date().toISOString(),
     source: "sample",
     csv,

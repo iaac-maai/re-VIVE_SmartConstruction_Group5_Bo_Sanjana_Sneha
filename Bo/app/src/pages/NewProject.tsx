@@ -279,7 +279,7 @@ export default function NewProject() {
                 {busy ? "Analysing…" : kind === "csv" ? "Open the simulations" : "Analyse the drawing"} <span className="arrow">→</span>
               </button>
               <div className="row">
-                {SAMPLES.map((x) => (
+                {SAMPLES.filter((x) => x.featured).map((x) => (
                   <button key={x.id} type="button" className="pill" onClick={() => void openSample(x.id)} disabled={busy}>
                     Or try the {x.id}
                   </button>
