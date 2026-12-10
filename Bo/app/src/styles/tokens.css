@@ -1,0 +1,49 @@
+/* re:VIVE design tokens — matches Figma "re:VIVE app — draft 01" (variables + text styles).
+   Cobalt is the main colour, neon the accent, black and white secondary.
+   The four steps of the workflow each own a tone, everywhere in the app:
+     01 Upload  = white   02 Hand = cobalt   03 Robot = black   04 Export = neon */
+:root {
+  --cobalt: #192a9c;
+  --cobalt-2: #5c67bf;
+  --cobalt-3: #2b3cb5;
+  --neon: #dfff3c;
+  --black: #0b0b0f;
+  --graphite: #1c1c22;
+  --white: #ffffff;
+  --tint: #e8eaf5;
+  --grey: #f1f1f3;
+  --line: #d6d7de;
+  --bad: #ff5a4e;
+
+  --font-text: "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* type scale (Figma: Display/XL 88, Display/L 56, Title 30, Heading 19, Body 15, Label 14, Caption 11) */
+  --t-hero: clamp(56px, 10.5vw, 168px);
+  --t-xl: clamp(48px, 7vw, 104px);
+  --t-l: clamp(36px, 4.6vw, 64px);
+  --t-title: clamp(24px, 2.4vw, 32px);
+  --t-head: 19px;
+  --t-body: 16px;
+  --t-label: 14px;
+  --t-cap: 11px;
+  --t-num-xl: clamp(44px, 5vw, 64px);
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px; --s9: 120px; --s10: 180px;
+  --r-pill: 999px;
+  --r-card: 28px;
+  --r-sheet: 40px;
+  --gutter: clamp(20px, 4vw, 56px);
+  --max: 1360px;
+  --header-h: 76px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* tones: a block sets its own background, text, quiet text, rules and accent */
+/* the page itself reads as white */
+:root, .tone-white { --bg: var(--white); --fg: var(--black); --fg-2: rgb(11 11 15 / 0.58); --rule: var(--line); --accent: var(--cobalt); --on-accent: var(--white); --field: var(--grey); }
+.tone-grey { --bg: var(--grey); --fg: var(--black); --fg-2: rgb(11 11 15 / 0.58); --rule: var(--line); --accent: var(--cobalt); --on-accent: var(--white); --field: var(--white); }
+.tone-cobalt { --bg: var(--cobalt); --fg: var(--white); --fg-2: rgb(255 255 255 / 0.68); --rule: rgb(255 255 255 / 0.2); --accent: var(--neon); --on-accent: var(--black); --field: var(--cobalt-3); }
+.tone-black { --bg: var(--black); --fg: var(--white); --fg-2: rgb(255 255 255 / 0.6); --rule: rgb(255 255 255 / 0.14); --accent: var(--neon); --on-accent: var(--black); --field: var(--graphite); }
+.tone-neon { --bg: var(--neon); --fg: var(--black); --fg-2: rgb(11 11 15 / 0.62); --rule: rgb(11 11 15 / 0.16); --accent: var(--black); --on-accent: var(--neon); --field: rgb(255 255 255 / 0.5); }
+[class*="tone-"] { background: var(--bg); color: var(--fg); }

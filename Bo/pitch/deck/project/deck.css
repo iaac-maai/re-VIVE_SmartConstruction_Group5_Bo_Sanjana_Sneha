@@ -1,0 +1,92 @@
+/* re:VIVE test pitch — the app's identity on a 1920 × 1080 canvas.
+   Cobalt, neon, black, white. Giant light type, 2px rules, outline ovals, ✳ for what is learned.
+   Type scale: 300 / 112 / 72 / 36 / 26. */
+
+body { font-family: 'Hanken Grotesk', Arial, sans-serif; }
+
+section {
+  padding: 128px 128px 160px;
+  box-sizing: border-box;
+  counter-increment: page;
+  font-family: 'Hanken Grotesk', Arial, sans-serif;
+  font-weight: 400;
+}
+
+/* tones: one per slide, as the app's sections */
+.t-white { background: #FFFFFF; color: #0B0B0F; }
+.t-grey { background: #F1F1F3; color: #0B0B0F; }
+.t-cobalt { background: #192A9C; color: #FFFFFF; }
+.t-black { background: #0B0B0F; color: #FFFFFF; }
+.t-neon { background: #DFFF3C; color: #0B0B0F; }
+
+/* type */
+.giant { font-size: 300px; font-weight: 300; letter-spacing: -18px; line-height: 0.84; margin: 0; }
+.h { font-size: 112px; font-weight: 340; letter-spacing: -5px; line-height: 0.96; margin: 0; }
+.big { font-size: 72px; font-weight: 400; letter-spacing: -2.5px; line-height: 1; margin: 0; }
+.say { font-size: 36px; line-height: 1.3; margin: 0; }
+.cap { font-size: 26px; line-height: 1.35; margin: 0; }
+.soft { opacity: 0.72; }
+.neon-ink { color: #DFFF3C; }
+.cobalt-ink { color: #192A9C; }
+
+/* footer: chapter on the left, page number on the right */
+.foot { position: absolute; left: 128px; bottom: 64px; width: 1664px; height: 36px; display: flex; justify-content: space-between; align-items: center; }
+.foot p { font-size: 26px; margin: 0; opacity: 0.72; }
+.pg::after { content: counter(page); }
+
+/* outline ovals, as the app's team ovals and step pills */
+.ovals { display: flex; }
+.oval { font-size: 30px; height: 96px; padding: 0 44px; border: 2px solid #0B0B0F; border-radius: 50%; display: flex; align-items: center; margin: 0; white-space: nowrap; box-sizing: border-box; }
+.ovals .oval + .oval { margin-left: -22px; }
+.t-cobalt .oval, .t-black .oval { border-color: #FFFFFF; }
+.oval.fill-black { background: #0B0B0F; color: #DFFF3C; border-color: #0B0B0F; }
+.oval.fill-neon { background: #DFFF3C; color: #0B0B0F; border-color: #DFFF3C; }
+.oval.fill-white { background: #FFFFFF; color: #192A9C; border-color: #FFFFFF; }
+.pill { font-size: 30px; padding: 22px 40px; border: 2px solid #0B0B0F; border-radius: 999px; margin: 0; white-space: nowrap; }
+.pill.solid { background: #0B0B0F; color: #DFFF3C; }
+
+/* rules: rows between 2px lines, number left, meaning right */
+.rules { border-top: 2px solid #0B0B0F; display: flex; flex-direction: column; }
+.rules .row { display: flex; justify-content: space-between; align-items: baseline; gap: 40px; padding: 26px 0 22px; border-bottom: 2px solid #0B0B0F; }
+.rules .row .k { font-size: 72px; font-weight: 400; letter-spacing: -2.5px; line-height: 1; margin: 0; white-space: nowrap; }
+.rules .row .v { font-size: 30px; line-height: 1.3; margin: 0; text-align: right; }
+.t-cobalt .rules, .t-cobalt .rules .row, .t-black .rules, .t-black .rules .row { border-color: #FFFFFF; }
+
+/* layouts */
+.split { display: flex; gap: 96px; align-items: flex-end; }
+.stack { display: flex; flex-direction: column; gap: 32px; }
+.grow { flex: 1; }
+
+/* framed media, as .sheet and .stage in the app */
+.frame { border: 2px solid #0B0B0F; border-radius: 28px; object-fit: contain; background: #FFFFFF; }
+.t-cobalt .frame, .t-black .frame { border-color: #FFFFFF; }
+
+/* the hook: two replays of one line */
+.duo { display: flex; gap: 32px; }
+.duo .card { flex: 1; border: 2px solid #0B0B0F; border-radius: 28px; padding: 28px 28px 20px; display: flex; flex-direction: column; gap: 12px; }
+.t-cobalt .duo .card { border-color: #FFFFFF; }
+.duo .tag { font-size: 36px; font-weight: 400; margin: 0; }
+
+/* the failure log */
+.log { display: flex; flex-direction: column; border-top: 2px solid #0B0B0F; }
+.log .lr { display: grid; grid-template-columns: 540px 1fr 1fr; gap: 40px; padding: 20px 0 18px; border-bottom: 2px solid #0B0B0F; align-items: baseline; }
+.log .lr p { font-size: 28px; line-height: 1.25; margin: 0; }
+.log .lh p { font-size: 26px; opacity: 0.6; }
+.log .lr .tried { font-size: 30px; }
+.log .lr .fix { font-weight: 600; }
+
+/* the system diagram: two lanes of pills */
+.lane { display: flex; align-items: center; gap: 0; }
+.lane .where { font-size: 30px; width: 300px; margin: 0; }
+.step { font-size: 30px; padding: 22px 34px; border: 2px solid #0B0B0F; border-radius: 999px; margin: 0; white-space: nowrap; }
+.step.learned { background: #0B0B0F; color: #DFFF3C; }
+.arrow { font-size: 36px; margin: 0 14px; }
+
+/* the timeline on a true time axis */
+.axis { position: relative; width: 1664px; height: 420px; }
+
+/* motion: a short rise on arrival, staged */
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+.in { animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 120ms); }
+.fragment { opacity: 0; transition: opacity 400ms ease; }
+.fragment.visible { opacity: 1; }
