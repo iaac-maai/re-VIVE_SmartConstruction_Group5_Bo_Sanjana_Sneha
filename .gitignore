@@ -11,3 +11,4 @@ stroke_capture/site/
 # external training datasets (e.g. DifferSketching): download locally, never commit
 stroke_capture/data/external/
 stroke_capture/data/robot_brush/export/*_dump.json
+.DS_Store
