@@ -12,7 +12,7 @@ export_robot.py - strokes (with manner) -> files for Grasshopper / the robot, an
                travel rows hover at --hover
    nx, ny, nz  TOOL DIRECTION as a unit vector pointing from the pen top DOWN to the tip
                (= minus the pen axis). Build each robot plane in Grasshopper with this as Z.
-   kind        draw | travel
+   kind        draw | travel | dip (brush: dip in the paint pot at --dip-point)
    speed_mm_s  target speed for that segment (travel uses --travel-speed)
 
 2) <name>_recon.json in the site's Training format (strokes with [x, y, depth, t]) so the
@@ -32,22 +32,56 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as c  # noqa: E402
 
 
-def robot_rows(strokes, hover=20.0, max_press=3.0, travel_speed=150.0, min_press=0.5):
+# Tool profiles. "pen" = the Vive pen recordings (depth in mm into the board, clipped).
+# "brush" = the MRAC robot brush (data/robot_brush, ABB IRB140): the brush is pushed 15-20 mm
+# into the paper (rb03 Z profiles), and it runs dry after about 8 strokes (rb03 benchmark:
+# painted width falls from ~15 mm on the first stroke after a dip to ~1 mm on the ninth), so
+# it is re-dipped every few strokes. The predicted pen pressure is mapped linearly onto the
+# brush's depth range: pressing harder with the pen = pushing the brush deeper. Note: on the rb01
+# test (ai/robot_brush_depth.py), 1-10 mm depth hardly changed the painted width (R^2 0.06), so this
+# keeps the brush in contact rather than drawing thick and thin; paint load (dip_every) matters more.
+TOOLS = {
+    "pen": {"min_press": 0.5, "max_press": 3.0, "hover": 20.0, "dip_every": 0},
+    "brush": {"min_press": 15.0, "max_press": 20.0, "hover": 40.0, "dip_every": 6,
+              "pen_range": (0.5, 3.0)},
+}
+
+
+def brush_depth(pen_depth, tool):
+    """Pen depth (negative mm into the board) -> brush depth (negative mm), linear in pressure."""
+    lo, hi = tool["pen_range"]
+    f = np.clip((-pen_depth - lo) / (hi - lo), 0, 1)
+    return -(tool["min_press"] + f * (tool["max_press"] - tool["min_press"]))
+
+
+def robot_rows(strokes, hover=20.0, max_press=3.0, travel_speed=150.0, min_press=0.5,
+               tool=None, dip_point=None):
+    """tool: a TOOLS entry for the brush (depth mapping + dipping); None = pen behaviour."""
     rows = []
     strokes = sorted(strokes, key=lambda s: s.get("order", 0))
     prev = None
+    dip_every = (tool or {}).get("dip_every", 0)
     for k, s in enumerate(strokes):
         p = s["pts"]
         ax, ay = p[:, c.C["ax"]], p[:, c.C["ay"]]
         az = np.sqrt(np.clip(1 - ax ** 2 - ay ** 2, 0, 1))
         start = p[0]
+        if dip_every and dip_point is not None and k % dip_every == 0:
+            here = prev[:2] if prev is not None else start[:2]
+            dx, dy = dip_point
+            rows.append([k, -1, "travel", here[0], here[1], hover, 0, 0, -1, travel_speed, None])
+            rows.append([k, -1, "dip", dx, dy, hover, 0, 0, -1, travel_speed, None])
+            prev = np.array([dx, dy])
         if prev is not None:                    # lift, travel, lower
             for x, y in [prev[:2], start[:2]]:
                 rows.append([k, -1, "travel", x, y, hover, 0, 0, -1, travel_speed, None])
         else:
             rows.append([k, -1, "travel", start[0], start[1], hover, 0, 0, -1, travel_speed, None])
         for i in range(len(p)):
-            z = min(max(float(p[i, c.C["depth"]]), -max_press), -min_press)
+            if tool and "pen_range" in tool:
+                z = float(brush_depth(float(p[i, c.C["depth"]]), tool))
+            else:
+                z = min(max(float(p[i, c.C["depth"]]), -max_press), -min_press)
             rows.append([k, i, "draw", p[i, 0], p[i, 1], z, -ax[i], -ay[i], -az[i],
                          float(p[i, c.C["speed"]]), float(p[i, c.C["t"]])])
         prev = p[-1]
@@ -86,11 +120,27 @@ def main():
     ap.add_argument("--travel-speed", type=float, default=150.0)
     ap.add_argument("--min-press", type=float, default=0.5,
                     help="every drawing target is at least this far into the board (mm)")
+    ap.add_argument("--tool", choices=sorted(TOOLS), default="pen",
+                    help="brush: depth 15-20 mm (mapped from the predicted pen pressure), hover 40 mm, "
+                         "re-dip every --dip-every strokes at --dip-point")
+    ap.add_argument("--dip-point", type=float, nargs=2, default=None, metavar=("X", "Y"),
+                    help="paint pot position (mm, board frame); brush only")
+    ap.add_argument("--dip-every", type=int, default=None,
+                    help="strokes per dip (brush default 6: the rb03 brush is nearly dry after 8)")
     a = ap.parse_args()
     if not 0 <= a.min_press <= a.max_press:
         raise SystemExit("need 0 <= --min-press <= --max-press")
     S, meta = c.load_strokes(a.strokes)
-    rows = robot_rows(S, a.hover, a.max_press, a.travel_speed, a.min_press)
+    if a.tool == "brush":
+        tool = dict(TOOLS["brush"])
+        if a.dip_every is not None:
+            tool["dip_every"] = a.dip_every
+        if a.dip_point is None:
+            print("note: no --dip-point given, so no dip targets are written")
+        rows = robot_rows(S, tool["hover"], tool["max_press"], a.travel_speed, tool["min_press"],
+                          tool=tool, dip_point=a.dip_point)
+    else:
+        rows = robot_rows(S, a.hover, a.max_press, a.travel_speed, a.min_press)
     write_csv(f"{a.name}_robot.csv", rows)
     write_recon(f"{a.name}_recon.json", S, a.name, a.image, meta.get("extent"))
     print(f"Wrote {a.name}_robot.csv ({len(rows)} targets) and {a.name}_recon.json")

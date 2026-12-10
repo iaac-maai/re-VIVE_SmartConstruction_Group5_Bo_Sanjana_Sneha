@@ -82,7 +82,7 @@ def load_recorded(data_dir, people=None):
     sessions = []
     with open(os.path.join(data_dir, "sessions.csv")) as f:
         for r in csv.DictReader(f):
-            if r["status"] == "ok" and r.get("tip_calibrated", "1") == "1":
+            if r["status"] == "ok" and r.get("tip_calibrated", "1") == "1" and r.get("source", "human") != "robot":
                 sessions.append(r["session_id"])
                 if r.get("drawer"):
                     people.setdefault(r["session_id"], r["drawer"])
