@@ -37,16 +37,17 @@ arm redrawing it with every joint checked, and exports the robot CSV. No KRL, no
 8. [Training the manner model](#8-training-the-manner-model)
 9. [Learning the drawing order](#9-learning-the-drawing-order)
 10. [Extra data: the DifferSketching experiment](#10-extra-data-the-differsketching-experiment)
-11. [From a photo to a robot file (command line)](#11-from-a-photo-to-a-robot-file-command-line)
-12. [The robot: why a UR5e, and how the file maps onto it](#12-the-robot-why-a-ur5e-and-how-the-file-maps-onto-it)
-13. [Results](#13-results)
-14. [Impact on AEC and smart construction](#14-impact-on-aec-and-smart-construction)
-15. [The stroke library website](#15-the-stroke-library-website)
-16. [Other parts of the project](#16-other-parts-of-the-project)
-17. [Command cheat sheet](#17-command-cheat-sheet)
-18. [Honest limits and next steps](#18-honest-limits-and-next-steps)
-19. [Repository map and branches](#19-repository-map-and-branches)
-20. [Team and references](#20-team-and-references)
+11. [Robot brush data: a real photo benchmark](#11-robot-brush-data-a-real-photo-benchmark)
+12. [From a photo to a robot file (command line)](#12-from-a-photo-to-a-robot-file-command-line)
+13. [The robot: why a UR5e, and how the file maps onto it](#13-the-robot-why-a-ur5e-and-how-the-file-maps-onto-it)
+14. [Results](#14-results)
+15. [Impact on AEC and smart construction](#15-impact-on-aec-and-smart-construction)
+16. [The stroke library website](#16-the-stroke-library-website)
+17. [Other parts of the project](#17-other-parts-of-the-project)
+18. [Command cheat sheet](#18-command-cheat-sheet)
+19. [Honest limits and next steps](#19-honest-limits-and-next-steps)
+20. [Repository map and branches](#20-repository-map-and-branches)
+21. [Team and references](#21-team-and-references)
 
 ---
 
@@ -418,7 +419,70 @@ on our recordings. Compared with training on recordings only, **leave-one-sessio
 > and [`20261204_095821_lstm_loso_recordings_only`](stroke_capture/data/training/runs/20261204_095821_lstm_loso_recordings_only/).
 > The raw dataset (~2 GB) is not in git: download it into `stroke_capture/data/external/`.
 
-## 11. From a photo to a robot file (command line)
+## 11. Robot brush data: a real photo benchmark
+
+The IAAC robotics department shared a brush-painting study, *Stroke: Anatomy of the Machine*
+(MRAC Studio, Term 1, Oct 2025; ABB IRB140 with a brush). It is the reverse of our recordings:
+for every mark we know exactly what the machine did, and we have a photo of the result.
+Files and credits: [`stroke_capture/data/robot_brush/`](stroke_capture/data/robot_brush/).
+
+**It is not a hand, so it is not training data.** Machine motion would teach the manner model robot
+speeds. It is tagged `source=robot`, lives outside `data/sessions`, and both training loaders skip
+`source=robot`. We use it to **test** the photo side of re:VIVE on real paint.
+
+**The benchmark (rb03, 16 × 12 grid).** The 1:1 vector drawing
+([`rb03_grid16x12_logic.pdf`](stroke_capture/data/robot_brush/drawings/rb03_grid16x12_logic.pdf))
+gives all 192 paths, where the brush lands, and the order: dip, paint one column from the bottom
+row up, dip again. [`ai/robot_brush.py`](stroke_capture/ai/robot_brush.py) reads it, fits the photo
+onto it, runs our photo → strokes tracer, and scores the result against the truth.
+
+<img src="Docs/readme/robot_brush_benchmark.png" width="100%" alt="Robot brush grid photo with the 192 true paths and the traced pieces">
+
+| Test | Result |
+|---|---|
+| Strokes visible in the photo | 111 of 192: the two outer columns were not painted, and the last 3–4 strokes of each dip are nearly dry |
+| Tracing (photo → strokes) | Finds **80%** of the visible strokes, in **3 pieces** each on average; 85% of what it traces lies on a true stroke |
+| Order: top-left rule | Kendall tau **−0.18**: the robot painted bottom-up and right to left |
+| Order: learned model (our recordings) | **−0.25**: what it learned from people doesn't carry over to this robot |
+| Order from paint alone, within one dip | **+0.93**: the heavier the mark, the earlier it was painted |
+| Direction: rule / learned model | **47% / 53%**, a coin flip |
+| Direction: darker end first, on traced pieces | **67%** |
+| Direction: darker end first, on the true path | **90%** |
+
+<img src="Docs/readme/robot_brush_paint.png" width="100%" alt="Paint and mark width per stroke after a dip, and direction accuracy per method">
+
+**What this shows**
+- **The paint cue is real and strong.** The brush lands loaded and lifts off drier. The darker end
+  gives the start 90% of the time when the path is right. It drops to 67% on traced pieces, because
+  the tracer splits a wide brush mark into several pieces. Better tracing is now the bottleneck, not
+  the cue. This is the "use line width at each end" idea from our limits list, now measured on real
+  paint.
+- **Paint load sets the mark more than anything else.** The painted width falls from about **15 mm**
+  on the first stroke after a dip to about **1 mm** by the ninth.
+- **Depth and speed barely change the mark.** We rebuilt every robot target of the rb01 test
+  (12 S strokes, 228 targets) from the Grasshopper definition, with its brush depth (1–10 mm,
+  ramped along each stroke and stepped per row) and its speed (20–100 mm/s along each stroke).
+  We then fitted the photo onto them (88% of the path lies on paint). Over those ranges, depth and speed
+  explain only **6%** of the variation in painted width and **14%** in paint coverage. Strokes with
+  the same depths differ as much as strokes with different depths. The brush lays a 20–25 mm mark
+  once it touches, so paint load is the lever. Mapping pen pressure onto brush depth will not make
+  lines visibly thicker.
+- **A brush tool profile** comes out of this: the robot export now has `--tool brush` (15–20 mm
+  depth, mapped from the predicted pen pressure, a 40 mm hover, and a dip every 6 strokes at
+  `--dip-point`, before the brush runs dry).
+
+```bash
+cd stroke_capture
+python ai/robot_brush.py                      # truth, registration, tracing, scores, graphs
+python ai/robot_brush_depth.py                # rb01: width and coverage vs brush depth and speed
+python pipeline/export_robot.py drawing_B_model.json --name drawing_brush --tool brush --dip-point -50 0
+```
+
+<img src="Docs/readme/robot_brush_depth.png" width="100%" alt="rb01 robot paths on the photo, and painted width and coverage against brush depth">
+
+Still to do: add the students' names to the credits before reusing the images elsewhere.
+
+## 12. From a photo to a robot file (command line)
 **Example: a notebook sketch of three hatched cubes**, photographed on ruled paper
 ([`pipeline/examples/cubes/`](stroke_capture/pipeline/examples/cubes/)):
 
@@ -450,7 +514,7 @@ python pipeline/export_robot.py sheet_B_model.json --name sheet_B --image sheet.
 
 The web app runs exactly this chain through its server (section 3). More on the pipeline: [`stroke_capture/pipeline/README.md`](stroke_capture/pipeline/README.md).
 
-## 12. The robot: why a UR5e, and how the file maps onto it
+## 13. The robot: why a UR5e, and how the file maps onto it
 
 **Why a Universal Robots arm**
 
@@ -491,7 +555,7 @@ slow down there. These checks are what we look at before a real robot runs a fil
 Interfaces: URScript on 30002, RTDE on 30004, Dashboard on 29999 (load, play, stop). Test on URSim first, then a
 dry run 30 mm above the board. Pressure needs a spring-loaded pen holder or UR force mode.
 
-## 13. Results
+## 14. Results
 
 Measured on sessions and drawings the models never saw.
 
@@ -522,7 +586,7 @@ Measured on sessions and drawings the models never saw.
 **Key finding:** speed transfers from the hand to the model today. Pressure and tilt are limited by measurement,
 not by the model. Better measurement, not a bigger model, is the lever.
 
-## 14. Impact on AEC and smart construction
+## 15. Impact on AEC and smart construction
 
 In construction the drawing is already the language: sketches on site, marked-up plans, pattern drawings for panels.
 re:VIVE makes it the robot program.
@@ -548,7 +612,7 @@ the hand in the work; fab labs and schools teach robotics with a pen; researcher
 - **Economic:** no programmer per project; one file format instead of a script per job and per robot brand.
 - **Material:** simulate before you draw; errors are caught in the app, not in material.
 
-## 15. The stroke library website
+## 16. The stroke library website
 **https://iaac-maai.github.io/re-VIVE_SmartConstruction_Group5_Bo_Sanjana_Sneha/** — the recorded data and training
 (the app itself is in section 3).
 
@@ -565,7 +629,7 @@ published by GitHub Actions ([`.github/workflows/pages.yml`](.github/workflows/p
 to `main` or `stroke-capture`. Local preview:
 `cd stroke_capture && python site_build.py --serve` → http://127.0.0.1:8000.
 
-## 16. Other parts of the project
+## 17. Other parts of the project
 
 | Part | What it is | Status |
 |---|---|---|
@@ -577,7 +641,7 @@ to `main` or `stroke-capture`. Local preview:
 | Facade segmentation (branch [`cmp-facade-segmentation`](https://github.com/iaac-maai/re-VIVE_SmartConstruction_Group5_Bo_Sanjana_Sneha/tree/cmp-facade-segmentation)) | DeepLabV3 on the CMP Facade Database | Script written, not trained |
 | [`Docs/`](Docs/) | Restoration scenario PDF (earlier framing), tensor → JSON notebook, README media | — |
 
-## 17. Command cheat sheet
+## 18. Command cheat sheet
 All from `stroke_capture/`:
 
 | Goal | Command |
@@ -589,7 +653,9 @@ All from `stroke_capture/`:
 | Dataset totals | `python stroke_db.py stats` |
 | Save and push (Windows) | `save_and_push.bat` (or `python publish.py`) |
 | Train and score a model | `python experiment.py --name my_run` |
-| Photo → robot | see [section 11](#11-from-a-photo-to-a-robot-file-command-line) |
+| Photo → robot | see [section 12](#12-from-a-photo-to-a-robot-file-command-line) |
+| Robot brush benchmark (from `stroke_capture/`) | `python ai/robot_brush.py` |
+| Robot brush width vs depth and speed | `python ai/robot_brush_depth.py` |
 | Website preview | `python site_build.py --serve` |
 | Tests | `python -m pytest tests` |
 | Rebuild this README's graphs | `python ../Docs/readme/make_media.py` |
@@ -604,7 +670,7 @@ From `Bo/app` (the web app):
 | Shareable build | `npm run build:share` |
 | Make the example drawings (from `Bo/server`) | `uv run python scripts/make_samples.py` |
 
-## 18. Honest limits and next steps
+## 19. Honest limits and next steps
 
 | Limit | What we do next |
 |---|---|
@@ -613,11 +679,12 @@ From `Bo/app` (the web app):
 | Pressure and tilt are not beaten yet; board calibration noise is as large as the signal | Re-level boards; label who drew each session so tilt can be learned per person |
 | Latest models trained on 1,075 of 1,837 usable strokes | Retrain the manner and order models on the full dataset |
 | The model memorises sessions (flat held-out loss) | More varied recordings from the drawing sheets; more drawers |
-| Direction from a photo is ~50% on traced pieces | Use the line width at each end (ink is heavier where the pen lands) |
+| Direction from a photo is ~50% on traced pieces | Paint cue tested on the robot brush grid: darker end first is right 90% on true paths, 67% on traced pieces; improve tracing of wide marks, then use the cue in the pipeline |
+| Brush depth and speed barely change the mark (rb01: R² 0.06 for width), so pen pressure can't be shown as a thicker brush line | Vary paint load (dip timing) or brush size instead of depth; test a wider depth range |
 | Dense hatching and filled areas trace as outlines and many pieces | Trace fills as regions instead of lines |
 | The app's server expects Bo's `repo_tmp` layout; some server tests need it | Default to `stroke_capture/pipeline` in this repository |
 
-## 19. Repository map and branches
+## 20. Repository map and branches
 
 | Path | What |
 |---|---|
@@ -629,6 +696,7 @@ From `Bo/app` (the web app):
 | [`stroke_capture/pipeline/`](stroke_capture/pipeline/) | Photo → strokes → model → robot CSV ([README](stroke_capture/pipeline/README.md)) |
 | [`stroke_capture/ai/`](stroke_capture/ai/) | Order model, drawing sheets, element library, result check ([README](stroke_capture/ai/README.md)) |
 | [`stroke_capture/data/`](stroke_capture/data/) | All recordings, database, CSVs, training tensors, training runs |
+| [`stroke_capture/data/robot_brush/`](stroke_capture/data/robot_brush/) | MRAC robot brush data (test only, `source=robot`): CAD, drawings, photos, ground truth, benchmark results |
 | [`stroke_capture/web/`](stroke_capture/web/) | Stroke library front end (3D pen viewer) |
 | [`stroke_capture/tests/`](stroke_capture/tests/) | Stroke detection tests on simulated recordings |
 | [`revive_mock/`](revive_mock/) | Early Streamlit prototype (restoration phase) |
@@ -642,9 +710,10 @@ From `Bo/app` (the web app):
 | `bo-app` | The web app and pipeline server (merged, PR #7) |
 | `add-aec-examples` | The 14 AEC example drawings in the app (merged, PR #8) |
 | `differsketching-pretrain` | The DifferSketching experiment (merged) |
+| `add-robot-brush-data` | The MRAC robot brush data (merged, PR #10) |
 | `cmp-facade-segmentation` | Facade segmentation training script |
 
-## 20. Team and references
+## 21. Team and references
 
 **Bo De Roeck, Sanjana Kiran, Sneha Sachin Shenoy** — IAAC MaAI, Smart Construction Studio 2026/27, Operable Futures.
 

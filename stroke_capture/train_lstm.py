@@ -106,7 +106,7 @@ def build_dataset(data_dir):
     ok_sessions = []
     with open(os.path.join(data_dir, "sessions.csv")) as f:
         for r in csv.DictReader(f):
-            if r["status"] == "ok" and r.get("tip_calibrated", "1") == "1":
+            if r["status"] == "ok" and r.get("tip_calibrated", "1") == "1" and r.get("source", "human") != "robot":
                 ok_sessions.append(r["session_id"])
     X, Y, ids, sess = [], [], [], []
     for sid in sorted(ok_sessions):
