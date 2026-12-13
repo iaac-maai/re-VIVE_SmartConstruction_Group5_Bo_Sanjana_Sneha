@@ -8,6 +8,7 @@ re:VIVE says yes. We recorded how people draw with an HTC Vive tracker on a pen,
 **how** a line is drawn (speed, pressure, tilt) and **in what order**, and built a web app that takes a photo of a
 drawing and returns a file a robot can run. The app shows the hand drawing it, simulates a Universal Robots UR5e
 arm redrawing it with every joint checked, and exports the robot CSV. No KRL, no URScript, no Rhino, no Grasshopper.
+The same CSV also loads unchanged into Grasshopper and simulates on a KUKA arm in PRC ([test](stroke_capture/robot_tests/20261213_kuka_prc/)).
 
 <p align="center">
   <img src="Docs/readme/app_steps.png" width="100%" alt="The four steps of the re:VIVE web app: upload, hand simulation, robot simulation, compare and export">
@@ -21,7 +22,7 @@ arm redrawing it with every joint checked, and exports the robot CSV. No KRL, no
 | **Pitch** | https://claude.ai/artifact/6z2UtexUPr8UGrQCeyv4C9 — the scrolling presentation (source in [`Bo/pitch`](Bo/pitch)) |
 | **Training data** | **1,979 strokes recorded**, 1,837 usable · 31 sessions · 350 m of line · 212,000 pen samples · plus 206,055 public DifferSketching strokes for pre-training |
 | **Models** | Manner model (bidirectional LSTM) · drawing-order model (learned next-stroke policy) · photo → strokes tracer |
-| **Output** | Robot CSV (11 columns per target) → simulated on a UR5e in the app · running it on a real UR arm is our future exploration |
+| **Output** | Robot CSV (11 columns per target) → simulated on a UR5e in the app, and on a KUKA Agilus in Grasshopper + PRC (6 drawings checked, 4 simulated) · running it on a real robot is our future exploration |
 | **Examples in the app** | 16 drawings for everyone who opens it, from the room and vase to setting-out, MEP, formliner and sgraffito sheets |
 
 ---
@@ -192,7 +193,7 @@ reads. Room and vase stay first and are offered on the New drawing page too.
 |---|---|
 | Tracking | HTC Vive tracker on a pen, SteamVR base stations, Windows PC with SteamVR running |
 | Drawing surface | Any flat board, calibrated by touching its corners with the pen |
-| Robot side | The web app simulates a UR5e from the exported CSV; Rhino + Grasshopper can also read it ([`gh_read_strokes.py`](stroke_capture/pipeline/gh_read_strokes.py)) |
+| Robot side | The web app simulates a UR5e from the exported CSV. Rhino 8 + Grasshopper read the same file with [`gh_csv_reader.py`](stroke_capture/robot_tests/20261213_kuka_prc/grasshopper/gh_csv_reader.py), and PRC simulates it on a KUKA Agilus (tested, [section 13](#13-the-robot-why-a-ur5e-and-how-the-file-maps-onto-it)) |
 | Software | Python 3.10+; `openvr`, `numpy`, `matplotlib` for recording; `torch` for training |
 
 ```bash
@@ -498,7 +499,7 @@ Still to do: add the students' names to the credits before reusing the images el
    tilt for every point.
 4. **Export for the robot** ([`export_robot.py`](stroke_capture/pipeline/export_robot.py)): 2,045 robot
    targets (drawing + pen-up travel, tool direction, speed) →
-   the app's robot simulation, or [`gh_read_strokes.py`](stroke_capture/pipeline/gh_read_strokes.py) in Grasshopper.
+   the app's robot simulation, or Grasshopper with [`gh_csv_reader.py`](stroke_capture/robot_tests/20261213_kuka_prc/grasshopper/gh_csv_reader.py) (tested with PRC on a KUKA, section 13).
 
 The same chain on a simpler drawing:
 
@@ -544,6 +545,22 @@ The usual route, Rhino → Grasshopper → KUKA|prc → KRL file → KUKA, becom
 its limit, mostly where the predicted tilt changes 1–3° between targets a few milliseconds apart. A real UR would
 slow down there. These checks are what we look at before a real robot runs a file.
 
+**Cross-check on a KUKA: Grasshopper + PRC** ([`robot_tests/20261213_kuka_prc/`](stroke_capture/robot_tests/20261213_kuka_prc/)).
+Six robot CSVs exported by the app were loaded unchanged into Rhino 8 + Grasshopper with one Python script, turned
+into PRC LIN motions and simulated on a KUKA Agilus KR6-10 R1100-2, with no KUKA|prc scripting and no edits to the files.
+One CSV, two robot brands.
+
+| Drawing | Targets | PRC time | Result (fixed 15° tool tilt) |
+|---|---|---|---|
+| Hartmut Böhm *Lineare Kompositionen* | 1,643 | 112 s | **clear**: reachable, no collision, no singularity, inside joint limits |
+| Nested Figures 04 | 3,885 | 124 s | **clear** (8 critical issues with the tool straight down, as in the CSV) |
+| Room | 5,063 | 487 s | runs to the end; wrist axes A4/A6 out of range, 24 singularity spans |
+| Parametric panel | 7,996 | 1,826 s | runs to the end; wrist axes A4/A6 out of range, 25 singularity spans |
+
+All six CSVs pass the input checks; the two sketches were not simulated yet. Two lessons for the export: never send a
+perfectly vertical tool to a KUKA, because that is a wrist singularity, and split or reset the wrist on long programs.
+Notebook with every check, plot and PDF: [`grasshopper_kuka_prc_test.ipynb`](stroke_capture/robot_tests/20261213_kuka_prc/grasshopper_kuka_prc_test.ipynb).
+
 **Future exploration: running the file on a UR arm.** Nothing has run on a robot yet.
 
 1. **Teach the board.** With the pen tip as the tool point, touch P1 (origin), P2 (along X) and P3 (in the plane).
@@ -564,6 +581,7 @@ Measured on sessions and drawings the models never saw.
 | **Speed** (manner model, leave-one-session-out, 18 sessions, 1,075 strokes, DifferSketching pre-training) | **81 mm/s** error | 90–92 mm/s for the non-AI rules (average stroke, two-thirds power law) |
 | **Order** (learned next-stroke policy) | **64%** right starting end | 39% for a top-left rule |
 | **Tracing** (app Compare view, room example) | **98%** of the ink within 1 mm of the robot line | — |
+| **KUKA simulation** (Grasshopper + PRC, KR6-10 R1100-2, fixed 15° tilt) | **2 of 4** drawings clear, all 4 run to the end | 6 of 6 CSVs pass the input checks · 8 → 0 critical issues on Nested Figures 04 |
 
 **Full chain on a drawing outside the training set** (error against the recorded hand, lower is better;
 [`pipeline/examples/demo_metrics.json`](stroke_capture/pipeline/examples/demo_metrics.json)):
@@ -656,6 +674,7 @@ All from `stroke_capture/`:
 | Photo → robot | see [section 12](#12-from-a-photo-to-a-robot-file-command-line) |
 | Robot brush benchmark (from `stroke_capture/`) | `python ai/robot_brush.py` |
 | Robot brush width vs depth and speed | `python ai/robot_brush_depth.py` |
+| KUKA simulation test (Grasshopper + PRC) | open `robot_tests/20261213_kuka_prc/grasshopper_kuka_prc_test.ipynb` in VS Code · Run All |
 | Website preview | `python site_build.py --serve` |
 | Tests | `python -m pytest tests` |
 | Rebuild this README's graphs | `python ../Docs/readme/make_media.py` |
@@ -676,6 +695,9 @@ From `Bo/app` (the web app):
 |---|---|
 | Nothing has been drawn by a real robot yet; every score comes from simulation and tracing | Run a CSV on a UR arm (URSim first, then a dry run), photograph it, score it with `ai/compare_result.py` |
 | Joint-speed warnings in the robot simulation (1,266 on the room) where the predicted tilt changes fast | Smooth the tilt along each stroke before export, or let the UR slow down and report the real time |
+| A tool pointing straight down is a KUKA wrist singularity: 8 critical issues on Nested Figures 04 in PRC | Keep the exported tool at least 10–15° from vertical (15° gave 0 issues) |
+| Long programs (Room 487 s, Parametric panel 1,826 s) run the KUKA wrist axes A4/A6 out of range in PRC | Split the file, reset A6 with a joint move during pen-up travel, or turn the board; re-run PRC |
+| The learned tilt has not been tested in PRC; every KUKA run used a fixed 15° tilt | Re-run Room in PRC with the CSV's own tilt, smoothed |
 | Pressure and tilt are not beaten yet; board calibration noise is as large as the signal | Re-level boards; label who drew each session so tilt can be learned per person |
 | Latest models trained on 1,075 of 1,837 usable strokes | Retrain the manner and order models on the full dataset |
 | The model memorises sessions (flat held-out loss) | More varied recordings from the drawing sheets; more drawers |
@@ -697,6 +719,7 @@ From `Bo/app` (the web app):
 | [`stroke_capture/ai/`](stroke_capture/ai/) | Order model, drawing sheets, element library, result check ([README](stroke_capture/ai/README.md)) |
 | [`stroke_capture/data/`](stroke_capture/data/) | All recordings, database, CSVs, training tensors, training runs |
 | [`stroke_capture/data/robot_brush/`](stroke_capture/data/robot_brush/) | MRAC robot brush data (test only, `source=robot`): CAD, drawings, photos, ground truth, benchmark results |
+| [`stroke_capture/robot_tests/`](stroke_capture/robot_tests/) | Robot simulation tests of the app's CSVs: Grasshopper + PRC on a KUKA Agilus (13 Dec 2026), notebook, PDFs, recordings |
 | [`stroke_capture/web/`](stroke_capture/web/) | Stroke library front end (3D pen viewer) |
 | [`stroke_capture/tests/`](stroke_capture/tests/) | Stroke detection tests on simulated recordings |
 | [`revive_mock/`](revive_mock/) | Early Streamlit prototype (restoration phase) |
@@ -711,6 +734,7 @@ From `Bo/app` (the web app):
 | `add-aec-examples` | The 14 AEC example drawings in the app (merged, PR #8) |
 | `differsketching-pretrain` | The DifferSketching experiment (merged) |
 | `add-robot-brush-data` | The MRAC robot brush data (merged, PR #10) |
+| `kuka-prc-test` · `kuka-prc-results` | Grasshopper + PRC KUKA simulation test and its results (merged, PRs #12, #13) |
 | `cmp-facade-segmentation` | Facade segmentation training script |
 
 ## 21. Team and references

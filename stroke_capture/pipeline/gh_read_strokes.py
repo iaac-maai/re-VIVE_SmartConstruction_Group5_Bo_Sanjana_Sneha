@@ -14,7 +14,9 @@ Outputs:
     curves      one polyline per drawn stroke (for preview)
     widths      per stroke, a list of preview radii from pressure (deeper = thicker)
 
-Untested inside Grasshopper: written against the CSV columns of export_robot.py.
+For the version tested in Rhino 8 + Grasshopper with PRC on a KUKA Agilus (13 Dec 2026), see
+stroke_capture/robot_tests/20261213_kuka_prc/grasshopper/gh_csv_reader.py: same CSV columns, plus PRC speeds in m/s
+and a fixed tool tilt option (a tool pointing straight down is a KUKA wrist singularity).
 Check the first plane's Z points down into the board before sending anything to the robot.
 """
 import csv
