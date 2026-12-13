@@ -38,10 +38,10 @@ services:
         value: "22"
     routes:
       # the app calls /api/... on its own address: forward it to the server.
-      # If Render names the server differently (e.g. revive-server-abcd), change this URL.
+      # Render named the server revive-server-npef; if it is ever recreated, check this URL.
       - type: rewrite
         source: /api/*
-        destination: https://revive-server.onrender.com/api/*
+        destination: https://revive-server-npef.onrender.com/api/*
       # every other page is the single-page app
       - type: rewrite
         source: /*
