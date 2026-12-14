@@ -74,12 +74,6 @@
     "strokes": 320
   },
   {
-    "id": "fabrication",
-    "name": "Fabrication elevation (example)",
-    "label": "Try the fabrication elevation",
-    "strokes": 533
-  },
-  {
     "id": "contours",
     "name": "Feature wall (example)",
     "label": "Try the feature wall",

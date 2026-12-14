@@ -24,12 +24,6 @@
     "label": "Try the plumbing marking",
     "sheet": "A3"
   },
-  "09_fabrication.jpg": {
-    "id": "fabrication",
-    "name": "Fabrication elevation (example)",
-    "label": "Try the fabrication elevation",
-    "sheet": "A3"
-  },
   "11_feature_wall_contours.png": {
     "id": "contours",
     "name": "Feature wall (example)",

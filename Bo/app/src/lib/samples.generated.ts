@@ -15,7 +15,6 @@ export const GENERATED_SAMPLES: readonly Sample[] = [
   { id: "parametric", name: "Parametric panel (example)", label: "Try the parametric panel", strokes: 1124 },
   { id: "engraving", name: "Engraved panel (example)", label: "Try the engraved panel", strokes: 141 },
   { id: "plumbing", name: "Plumbing marking (example)", label: "Try the plumbing marking", strokes: 320 },
-  { id: "fabrication", name: "Fabrication elevation (example)", label: "Try the fabrication elevation", strokes: 533 },
   { id: "contours", name: "Feature wall (example)", label: "Try the feature wall", strokes: 165 },
   { id: "sgraffito", name: "Sgraffito panel (example)", label: "Try the sgraffito panel", strokes: 216 },
   { id: "test-sheet", name: "Robot test sheet (example)", label: "Try the robot test sheet", strokes: 166 },
