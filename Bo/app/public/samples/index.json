@@ -14,16 +14,40 @@
     "featured": true
   },
   {
-    "id": "facade",
-    "name": "Façade panels (example)",
-    "label": "Try the façade",
-    "strokes": 908
+    "id": "curved-connection",
+    "name": "Curved connection (example)",
+    "label": "Try the curved connection",
+    "strokes": 261
   },
   {
-    "id": "anchors",
-    "name": "Drill & anchor points (example)",
-    "label": "Try the anchor points",
-    "strokes": 483
+    "id": "circular-pavilion",
+    "name": "Circular pavilion (example)",
+    "label": "Try the circular pavilion",
+    "strokes": 199
+  },
+  {
+    "id": "columns",
+    "name": "Columns (example)",
+    "label": "Try the columns",
+    "strokes": 620
+  },
+  {
+    "id": "ramp-up",
+    "name": "Ramp up (example)",
+    "label": "Try the ramp",
+    "strokes": 334
+  },
+  {
+    "id": "nested-figures",
+    "name": "Nested figures (example)",
+    "label": "Try the nested figures",
+    "strokes": 117
+  },
+  {
+    "id": "cell-pattern",
+    "name": "Cell pattern (example)",
+    "label": "Try the cell pattern",
+    "strokes": 351
   },
   {
     "id": "mep",
@@ -38,40 +62,16 @@
     "strokes": 1124
   },
   {
-    "id": "site-graphics",
-    "name": "Site graphics (example)",
-    "label": "Try the site graphics",
-    "strokes": 233
-  },
-  {
     "id": "engraving",
     "name": "Engraved panel (example)",
     "label": "Try the engraved panel",
     "strokes": 141
   },
   {
-    "id": "formliner",
-    "name": "Formliner (example)",
-    "label": "Try the formliner",
-    "strokes": 154
-  },
-  {
     "id": "plumbing",
     "name": "Plumbing marking (example)",
     "label": "Try the plumbing marking",
     "strokes": 320
-  },
-  {
-    "id": "fabrication",
-    "name": "Fabrication elevation (example)",
-    "label": "Try the fabrication elevation",
-    "strokes": 533
-  },
-  {
-    "id": "tile",
-    "name": "Tile pattern (example)",
-    "label": "Try the tile pattern",
-    "strokes": 347
   },
   {
     "id": "contours",
@@ -90,11 +90,5 @@
     "name": "Robot test sheet (example)",
     "label": "Try the robot test sheet",
     "strokes": 166
-  },
-  {
-    "id": "qa-sheet",
-    "name": "Marking check sheet (example)",
-    "label": "Try the check sheet",
-    "strokes": 228
   }
 ]

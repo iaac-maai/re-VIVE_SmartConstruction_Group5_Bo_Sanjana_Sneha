@@ -3,7 +3,7 @@ import { PenTip } from "../components/pixel/PenTip";
 import { PixelImage } from "../components/pixel/PixelImage";
 import { PixelScroll } from "../components/pixel/PixelScroll";
 import { asset } from "../lib/asset";
-import { RECORDED_STROKE } from "../lib/recordedStroke";
+import { SKETCH } from "../lib/sketchStroke";
 
 /**
  * About: how re:VIVE works, front to back, in one sentence per section and two diagrams.
@@ -39,10 +39,6 @@ const HONEST = [
   ["Not yet", "pressure and tilt: the board's noise is as big as the signal"],
 ] as const;
 
-const strokeSvg = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${RECORDED_STROKE.width} ${RECORDED_STROKE.height}" width="${RECORDED_STROKE.width * 4}" height="${RECORDED_STROKE.height * 4}"><path d="${RECORDED_STROKE.d}" fill="none" stroke="#DFFF3C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-)}`;
-
 /** Diagram 1: what runs where. Two lanes of the same pills; the learned steps in neon. */
 function SystemDiagram() {
   return (
@@ -75,16 +71,16 @@ function SystemDiagram() {
   );
 }
 
-/** Diagram 2: the manner model. A real recorded line in, three values at every point out. */
+/** Diagram 2: the manner model. A traced sketch in (the pen tip runs its longest stroke), three values at every point out. */
 function ModelDiagram() {
   return (
-    <figure className="model-fig" aria-label="A recorded line goes into the manner model, which reads it forwards and backwards and gives speed, pressure and tilt at every point.">
+    <figure className="model-fig" aria-label="A traced sketch, the ramp, goes into the manner model stroke by stroke; it reads each line forwards and backwards and gives speed, pressure and tilt at every point.">
       <div className="model-in">
-        <svg viewBox={`0 0 ${RECORDED_STROKE.width} ${RECORDED_STROKE.height}`} aria-hidden="true">
-          <path d={RECORDED_STROKE.d} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-          <PenTip d={RECORDED_STROKE.d} />
+        <svg viewBox={`0 0 ${SKETCH.width} ${SKETCH.height}`} aria-hidden="true">
+          <image href={asset(SKETCH.src)} width={SKETCH.width} height={SKETCH.height} />
+          <PenTip d={SKETCH.longest.d} size={5} dur={6} />
         </svg>
-        <span>the line, point by point</span>
+        <span>the drawing, stroke by stroke, point by point</span>
       </div>
       <span className="model-arrow" aria-hidden="true">
         →
@@ -134,8 +130,8 @@ export default function About() {
           <div className="sec-stack">
             <h2 className="sec-h">The model learned from our own hands.</h2>
             <figure>
-              <PixelImage src={strokeSvg} ink="#DFFF3C" alt="One stroke recorded with the Vive pen" ratio={RECORDED_STROKE.width / RECORDED_STROKE.height} />
-              <figcaption className="caption">One recorded stroke · Vive pen · {RECORDED_STROKE.lengthMm} mm</figcaption>
+              <PixelImage src={asset("media/curved-connection-neon.svg")} ink="#DFFF3C" alt="One of our sketches, a curved mesh connecting two buildings, as the app traced it" ratio={297 / 210} />
+              <figcaption className="caption">The curved connection, one of our sketches · traced into 261 strokes</figcaption>
             </figure>
           </div>
           <dl className="rules big">
@@ -202,7 +198,7 @@ export default function About() {
             </dl>
             <p className="caption">Measured with Compare, in the export step. The robot has not drawn on paper yet; that photo is the next test.</p>
             <div className="row">
-              <Link className="pill solid-neon" to="/contact">
+              <Link className="pill solid-neon" to="/feedback">
                 Ask us anything <span aria-hidden="true">✳</span>
               </Link>
             </div>

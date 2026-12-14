@@ -9,11 +9,16 @@ const HOLD_S = 2.4;
 const FADE_STEPS = 8;
 const FADE_MS = 70;
 
-const DRAWINGS = ["media/room-traced.svg", "media/vase-traced.svg"] as const;
+const DRAWINGS = [
+  "media/curved-connection-traced.svg",
+  "media/circular-pavilion-traced.svg",
+  "media/columns-traced.svg",
+  "media/ramp-up-traced.svg",
+] as const;
 
 /**
  * The landing hero's illustration: a wide frieze recomposed from the app's own traced drawings
- * (the room and the vase: pieces, some mirrored, overlapping), plotted pixel by pixel in stroke
+ * (the curved connection, circular pavilion, columns and ramp sketches: pieces, some mirrored, overlapping), plotted pixel by pixel in stroke
  * order by a white pen pixel. When done it holds, dissolves in pixels, and a new frieze starts.
  * Click to skip ahead.
  */
@@ -115,7 +120,7 @@ export function PixelPlot() {
   return (
     <div className="pixel-plot">
       <div ref={wrap} className="plot-sheet" onClick={() => (skip.current = true)} title="Click for a new frieze">
-        <canvas ref={canvas} role="img" aria-label="A frieze made from the room and the vase, as traced by the app, drawn pixel by pixel in stroke order" />
+        <canvas ref={canvas} role="img" aria-label="A frieze made from four of our architectural sketches, as traced by the app, drawn pixel by pixel in stroke order" />
       </div>
     </div>
   );
