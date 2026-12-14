@@ -6,11 +6,11 @@ import { LogoSlot } from "./LogoSlot";
 import { PixelLife } from "./pixel/PixelLife";
 import { PixelTransition } from "./pixel/PixelTransition";
 
-/** Public pages in reading order: what it is, how to use it, who made it, how to reach us. */
+/** Public pages in reading order: what it is, how to use it, who made it, how to tell us what you think. */
 const NAV = [
   { to: "/guide", label: "Guideline" },
   { to: "/about", label: "About" },
-  { to: "/contact", label: "Contact" },
+  { to: "/feedback", label: "Feedback" },
 ];
 
 export function Layout() {
@@ -122,7 +122,7 @@ export function Layout() {
               <ul>
                 <li><Link to="/guide">Guideline</Link></li>
                 <li><Link to="/about">About</Link></li>
-                <li><Link to="/contact">Contact</Link></li>
+                <li><Link to="/feedback">Feedback</Link></li>
               </ul>
             </div>
             <div className="stack-s">
