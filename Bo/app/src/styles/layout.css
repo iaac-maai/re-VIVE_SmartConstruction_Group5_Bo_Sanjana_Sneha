@@ -475,3 +475,5 @@ table.csv th:nth-child(-n+3), table.csv td:nth-child(-n+3) { text-align: left; }
 .guest-way { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; padding-top: var(--s4); border-top: 1px solid var(--line); }
 .linkish { font: inherit; padding: 0; border: 0; background: none; color: var(--cobalt); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .linkish:disabled { opacity: 0.4; cursor: default; }
+
+.auth-tabs { margin-bottom: var(--s2); }

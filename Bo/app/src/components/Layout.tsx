@@ -18,7 +18,7 @@ export function Layout() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   // the log-in page shows only the logo: one question, no menu
-  const bare = location.pathname === "/login";
+  const bare = location.pathname === "/login" || location.pathname === "/reset-password";
   const [scrolled, setScrolled] = useState(false);
   const header = useRef<HTMLElement>(null);
   // the bar takes the tone of the section passing under it, so the logo can follow:

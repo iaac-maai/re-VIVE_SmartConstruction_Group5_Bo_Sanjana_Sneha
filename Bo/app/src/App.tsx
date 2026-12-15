@@ -11,6 +11,7 @@ const About = lazy(() => import("./pages/About"));
 const Guide = lazy(() => import("./pages/Guide"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Login = lazy(() => import("./pages/Login"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const NewProject = lazy(() => import("./pages/NewProject"));
 const ProjectShell = lazy(() => import("./pages/project/ProjectShell"));
@@ -32,6 +33,7 @@ const routes = [
       { path: "feedback", element: page(<Contact />) },
       { path: "contact", element: <Navigate to="/feedback" replace /> },
       { path: "login", element: page(<Login />) },
+      { path: "reset-password", element: page(<ResetPassword />) },
       { path: "dashboard", element: privatePage(<Dashboard />) },
       { path: "new", element: privatePage(<NewProject />) },
       {

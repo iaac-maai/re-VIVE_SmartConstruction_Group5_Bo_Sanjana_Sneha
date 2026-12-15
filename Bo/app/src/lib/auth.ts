@@ -14,14 +14,38 @@ export interface AuthService {
   current(): User | null;
   signIn(email: string, password: string): Promise<User>;
   signOut(): Promise<void>;
+  /** Real accounts only: make one. "check-email" when the address has to be confirmed first. */
+  signUp?(email: string, password: string, name: string): Promise<{ user: User | null; confirm: boolean }>;
+  /** Real accounts only: email a link that opens /reset-password. */
+  sendReset?(email: string): Promise<void>;
+  /** Real accounts only: set a new password (on /reset-password, after the email link). */
+  setPassword?(password: string): Promise<void>;
+  /** Tells the app when the signed-in user changes outside a call (a confirmation or reset link, another tab). */
+  onChange?(cb: (user: User | null, event?: string) => void): () => void;
+}
+
+/** "Continue as guest": no account, drawings stay in this browser. Works with or without real accounts. */
+const GUEST_KEY = "revive.guest";
+export const guestUser = (): User => ({ email: demoEmail("Guest"), name: "Guest" });
+export function guestCurrent(): User | null {
+  try {
+    return localStorage.getItem(GUEST_KEY) ? guestUser() : null;
+  } catch {
+    return null;
+  }
+}
+export function guestEnter(): User {
+  localStorage.setItem(GUEST_KEY, "1");
+  return guestUser();
+}
+export function guestLeave(): void {
+  localStorage.removeItem(GUEST_KEY);
 }
 
 const KEY = "revive.demo-user";
 
 /** One-tap demo accounts for the group; each keeps its own drawings in the browser. */
 export const DEMO_PEOPLE = ["Bo", "Sanjana", "Sneha"] as const;
-/** "Continue as guest" on the log-in page. */
-export const GUEST = "Guest";
 export const demoEmail = (name: string) => `${name.toLowerCase()}@revive.demo`;
 
 /**
@@ -55,8 +79,15 @@ export class DemoAuth implements AuthService {
 export interface AuthState {
   user: User | null;
   kind: AuthService["kind"];
+  /** True when the user came in from a password-reset email and should choose a new password. */
+  recovering: boolean;
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
+  continueAsGuest(): void;
+  /** Present only with real accounts. */
+  signUp?: (email: string, password: string, name: string) => Promise<{ confirm: boolean }>;
+  sendReset?: (email: string) => Promise<void>;
+  setPassword?: (password: string) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthState | null>(null);
