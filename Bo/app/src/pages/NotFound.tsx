@@ -5,7 +5,7 @@ export default function NotFound() {
     <section className="tone-neon giant-hero notfound">
       <h1 className="giant">404</h1>
       <div className="wrap giant-foot">
-        <Link className="pill" to="/">
+        <Link className="pill primary" to="/">
           Back to the start <span aria-hidden="true">✳</span>
         </Link>
         <p className="say">This page was never drawn.</p>

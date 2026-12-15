@@ -198,7 +198,7 @@ export default function About() {
             </dl>
             <p className="caption">Measured with Compare, in the export step. The robot has not drawn on paper yet; that photo is the next test.</p>
             <div className="row">
-              <Link className="pill solid-neon" to="/feedback">
+              <Link className="pill primary" to="/feedback">
                 Ask us anything <span aria-hidden="true">✳</span>
               </Link>
             </div>

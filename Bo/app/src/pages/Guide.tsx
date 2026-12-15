@@ -105,8 +105,8 @@ export default function Guide() {
         <div className="wrap sec-split">
           <div className="sec-stack">
             <h2 className="sec-h">Honest about the limits.</h2>
-            <Link className="pill solid-neon" to={user ? "/new" : "/login"} state={user ? undefined : { from: "/new" }} data-no-pixel={user ? undefined : ""}>
-              Start with a drawing <span aria-hidden="true">✳</span>
+            <Link className="pill primary" to={user ? "/new" : "/login"} state={user ? undefined : { from: "/new" }} data-no-pixel={user ? undefined : ""}>
+              Upload a new drawing <span aria-hidden="true">✳</span>
             </Link>
           </div>
           <dl className="rules mid">

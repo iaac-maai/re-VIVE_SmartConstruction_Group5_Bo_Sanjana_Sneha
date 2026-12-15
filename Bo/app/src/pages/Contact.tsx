@@ -113,7 +113,7 @@ export default function Contact() {
               <textarea className="input" value={message} onChange={(e) => setMessage(e.target.value)} required rows={6} />
             </label>
             <div className="row">
-              <button className="pill solid-neon" type="submit" disabled={status === "sending"}>
+              <button className="pill primary" type="submit" disabled={status === "sending"}>
                 {status === "sending" ? "Sending…" : "Send message"} <span aria-hidden="true">✳</span>
               </button>
             </div>

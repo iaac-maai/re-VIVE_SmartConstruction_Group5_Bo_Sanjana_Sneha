@@ -52,8 +52,8 @@ export default function Dashboard() {
         <h1 className="giant">Hello, {user!.name}.</h1>
         <div className="wrap giant-foot">
           <div className="row">
-            <Link className="pill solid-neon" to="/new">
-              New drawing <span aria-hidden="true">✳</span>
+            <Link className="pill primary" to="/new">
+              Upload a new drawing <span aria-hidden="true">✳</span>
             </Link>
             <Link className="pill" to="/guide">
               How it works
