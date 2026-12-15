@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { CompareView } from "../../components/CompareView";
 import { Confirm } from "../../components/Confirm";
 import { buildExport, exportName } from "../../lib/exportCsv";
 import { HEADER, parseRobotCsv } from "../../lib/robotCsv";
@@ -9,7 +8,7 @@ import { useProject } from "./context";
 const DRY_RUN_MM = 30;
 
 export default function ExportStep() {
-  const { project, rows, tl, plan } = useProject();
+  const { project, rows, plan } = useProject();
   const [variant, setVariant] = useState<"model" | "path-only">("model");
   const [dry, setDry] = useState(true);
   const [saved, setSaved] = useState<string | null>(null);
@@ -48,13 +47,6 @@ export default function ExportStep() {
         : "The file is complete. Where a joint is too fast the robot slows down there, so drawing takes longer. Run the dry run first."}
     </p>
   ) : null;
-
-  const checks = [
-    ["Reach", plan.issues.some((i) => i.kind === "unreachable") ? "Some targets out of reach" : `All ${tl.rows.length} targets reachable`, plan.issues.filter((i) => i.kind === "unreachable").length],
-    ["Wrist singularity", "Wrist joints 4 and 6 lining up", plan.issues.filter((i) => i.kind === "wrist-singular").length],
-    ["Arm flips", "A joint turning more than 90° between targets", plan.issues.filter((i) => i.kind === "flip").length],
-    ["Joint speed", `Peak ${(plan.peakSpeedRatio * 100).toFixed(0)}% of a joint limit`, plan.issues.filter((i) => i.kind === "joint-speed").length],
-  ] as const;
 
   return (
     <div className="wrap">
@@ -97,24 +89,12 @@ export default function ExportStep() {
           </div>
 
           <div className="stack">
-            <ol className="nrows" aria-label="Robot checks">
-              {checks.map(([t, d, n], k) => (
-                <li key={t}>
-                  <span className={`n${n ? " bad" : ""}`}>{k + 1}</span>
-                  <div className="stack-s" style={{ gap: 2 }}>
-                    <span className="heading">{t}</span>
-                    <span className="body-2" style={{ fontSize: 14 }}>{d}</span>
-                  </div>
-                  <span className={`v${n ? " bad" : ""}`}>{n ? `${n}` : "OK"}</span>
-                </li>
-              ))}
-            </ol>
-            {!plan.ok && (
-              <p className="note" style={{ background: "rgb(11 11 15 / 0.08)" }}>
-                Where a joint is too fast the real robot slows down, so its drawing takes longer than predicted. The predicted tilt changes
-                quickly between close points; smoothing it before export would reduce these warnings.
-              </p>
-            )}
+            <p className="body-2">
+              {warnings
+                ? `The review found ${warnings.toLocaleString("en")} warning${warnings === 1 ? "" : "s"}. `
+                : "The review found nothing to fix. "}
+              <Link to={`/project/${project.id}/review`}>See the review</Link>
+            </p>
             <div className="table-wrap" style={{ background: "rgb(255 255 255 / 0.55)" }}>
               <table className="csv">
                 <thead>
@@ -140,8 +120,6 @@ export default function ExportStep() {
         </div>
       </section>
 
-      <CompareView photo={project.photo} sheetMm={project.sheetMm} rows={rows} />
-
       <section className="export-end stack-s" aria-label="Download">
         <h2 style={{ margin: 0 }}>Happy with it? Take it to the robot.</h2>
         <div className="export-end-row">
@@ -152,8 +130,8 @@ export default function ExportStep() {
       </section>
 
       <div className="flow-next">
-        <Link className="pill" to={`/project/${project.id}/robot`}>
-          ← Robot simulation
+        <Link className="pill" to={`/project/${project.id}/review`}>
+          ← Review
         </Link>
         <Link className="pill" to="/dashboard">
           Back to the dashboard

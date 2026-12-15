@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { PixelScroll } from "../components/pixel/PixelScroll";
 import { useAuth } from "../lib/auth";
 
-/** The four steps, each in its own colour; a few words per row, nothing more. */
+/** The five steps, each in its own colour; a few words per row, nothing more. */
 const STEPS = [
   {
     id: "upload",
@@ -42,9 +42,20 @@ const STEPS = [
     ],
   },
   {
+    id: "review",
+    tone: "tone-grey",
+    n: "04",
+    title: "Review",
+    rows: [
+      ["How close", "ink drawn, extra line, distance"],
+      ["Robot checks", "reach, wrist, flips, joint speed"],
+      ["Go or not", "export, or fix and try again"],
+    ],
+  },
+  {
     id: "export",
     tone: "tone-neon",
-    n: "04",
+    n: "05",
     title: "Export",
     rows: [
       ["One CSV", "opens in Grasshopper"],
