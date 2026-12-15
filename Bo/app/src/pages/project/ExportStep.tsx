@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { CompareView } from "../../components/CompareView";
+import { Confirm } from "../../components/Confirm";
 import { buildExport, exportName } from "../../lib/exportCsv";
 import { HEADER, parseRobotCsv } from "../../lib/robotCsv";
 import { useProject } from "./context";
@@ -21,6 +22,8 @@ export default function ExportStep() {
   const csv = useMemo(() => buildExport(sourceRows, { liftMm }), [sourceRows, liftMm]);
   const name = exportName(project.name, { liftMm }, variant);
   const preview = csv.split("\n").slice(1, 9).map((l) => l.split(","));
+  const warnings = plan.issues.length;
+  const outOfReach = plan.issues.filter((i) => i.kind === "unreachable").length;
 
   const download = () => {
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -31,6 +34,20 @@ export default function ExportStep() {
     URL.revokeObjectURL(url);
     setSaved(name);
   };
+
+  // the same button at the top and at the end of the page: red, and saying so, when the robot check found something
+  const downloadButton = (
+    <button className={`pill primary block${warnings ? " warn" : ""}`} style={{ minHeight: 60 }} onClick={download}>
+      Download {dry ? "dry-run " : ""}CSV{warnings ? ` with ${warnings.toLocaleString("en")} warning${warnings === 1 ? "" : "s"}` : ""} <span className="arrow">↓</span>
+    </button>
+  );
+  const warnLine = warnings ? (
+    <p className="note bad" style={{ margin: 0 }}>
+      {outOfReach
+        ? `${outOfReach} targets are out of the robot's reach: those rows will fail on the real robot. You can still download it to look at.`
+        : "The file is complete. Where a joint is too fast the robot slows down there, so drawing takes longer. Run the dry run first."}
+    </p>
+  ) : null;
 
   const checks = [
     ["Reach", plan.issues.some((i) => i.kind === "unreachable") ? "Some targets out of reach" : `All ${tl.rows.length} targets reachable`, plan.issues.filter((i) => i.kind === "unreachable").length],
@@ -71,17 +88,11 @@ export default function ExportStep() {
             </div>
 
             <div className="stack-s">
-              <button className="pill solid block" style={{ ["--fg" as string]: "var(--black)", ["--bg" as string]: "var(--neon)", minHeight: 60 }} onClick={download}>
-                Download {dry ? "dry-run " : ""}CSV <span className="arrow">↓</span>
-              </button>
+              {downloadButton}
+              {warnLine}
               <span className="filename">
                 {name} · {sourceRows.length} rows · {(new Blob([csv]).size / 1024).toFixed(1)} kB
               </span>
-              {saved && (
-                <p className="note" role="status">
-                  Saved {saved}. Copy it to the robot computer, open it in Grasshopper, and run the dry run first.
-                </p>
-              )}
             </div>
           </div>
 
@@ -131,14 +142,32 @@ export default function ExportStep() {
 
       <CompareView photo={project.photo} sheetMm={project.sheetMm} rows={rows} />
 
+      <section className="export-end stack-s" aria-label="Download">
+        <h2 style={{ margin: 0 }}>Happy with it? Take it to the robot.</h2>
+        <div className="export-end-row">
+          {downloadButton}
+          <span className="filename">{name}</span>
+        </div>
+        {warnLine}
+      </section>
+
       <div className="flow-next">
         <Link className="pill" to={`/project/${project.id}/robot`}>
           ← Robot simulation
         </Link>
-        <Link className="pill accent" to="/dashboard">
+        <Link className="pill" to="/dashboard">
           Back to the dashboard
         </Link>
       </div>
+
+      {saved && (
+        <Confirm title={`${project.name} downloaded`} onClose={() => setSaved(null)}>
+          <p>
+            {saved} · {sourceRows.length.toLocaleString("en")} targets{dry ? `, lifted ${DRY_RUN_MM} mm for the dry run` : ""}.
+          </p>
+          <p>Copy it to the robot computer, open it in Grasshopper and run the dry run first, at reduced speed.</p>
+        </Confirm>
+      )}
     </div>
   );
 }
