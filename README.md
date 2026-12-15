@@ -11,19 +11,19 @@ arm redrawing it with every joint checked, and exports the robot CSV. No KRL, no
 The same CSV also loads unchanged into Grasshopper and simulates on a KUKA arm in PRC ([test](stroke_capture/robot_tests/20261213_kuka_prc/)).
 
 <p align="center">
-  <img src="Docs/readme/app_steps.png" width="100%" alt="The four steps of the re:VIVE web app: upload, hand simulation, robot simulation, compare and export">
+  <img src="Docs/readme/app_steps.png" width="100%" alt="The five steps of the re:VIVE web app: upload, hand simulation, robot simulation, review and export, and the drawings dashboard">
 </p>
-<p align="center"><sub>The re:VIVE web app on the room drawing: <b>01</b> upload a photo · <b>02</b> hand simulation (strokes in order, with predicted speed, pressure and tilt) · <b>03</b> robot simulation (a UR10e redraws it, every joint checked) · <b>04</b> compare and export the robot CSV (98% of the ink drawn).</sub></p>
+<p align="center"><sub>The re:VIVE web app on the room drawing: <b>01</b> upload a photo · <b>02</b> hand simulation (strokes in order, with predicted speed, pressure and tilt) · <b>03</b> robot simulation (a UR10e redraws it, every joint checked) · <b>04</b> review: is it good enough? (98% of the ink drawn, the robot checks, a verdict) · <b>05</b> export the robot CSV · and your drawings, with the examples.</sub></p>
 
 | | |
 |---|---|
-| **Web app** | https://claude.ai/artifact/6GUJgEmAKcGGNMJ6vDTFN7 — photo in, robot file out; source in [`Bo/app`](Bo/app) |
+| **Web app** | https://revive-f25i.onrender.com — photo in, robot file out; source in [`Bo/app`](Bo/app). Free hosting: after 15 minutes without visitors the pipeline server sleeps and takes about a minute to wake up |
 | **Stroke library** | https://iaac-maai.github.io/re-VIVE_SmartConstruction_Group5_Bo_Sanjana_Sneha/ — every recorded stroke and session in 3D, training results |
 | **Pitch** | https://claude.ai/artifact/6z2UtexUPr8UGrQCeyv4C9 — the scrolling presentation (source in [`Bo/pitch`](Bo/pitch)) |
 | **Training data** | **1,979 strokes recorded**, 1,837 usable · 31 sessions · 350 m of line · 212,000 pen samples · plus 206,055 public DifferSketching strokes for pre-training |
 | **Models** | Manner model (bidirectional LSTM) · drawing-order model (learned next-stroke policy) · photo → strokes tracer |
 | **Output** | Robot CSV (11 columns per target) → simulated on a UR10e in the app, and on a KUKA Agilus in Grasshopper + PRC (6 drawings checked, 4 simulated) · running it on a real robot is our future exploration |
-| **Examples in the app** | 16 drawings for everyone who opens it, from the room and vase to setting-out, MEP, formliner and sgraffito sheets |
+| **Examples in the app** | 10 drawings for everyone who opens it: the room and vase, four architectural sketches, two patterns, a parametric panel and a feature wall |
 
 ---
 
@@ -83,7 +83,7 @@ re:VIVE treats the problem as **learning from demonstration**:
 | Decide | Which stroke next, and from which end | **Learned** from recordings (order model) |
 | Generate | Pressure, speed and tilt along every stroke | **Learned** from recordings (manner model) |
 | Act | A robot draws it | Robot CSV, simulated on a UR10e in the app |
-| Check | Compare the result with the original | Designed metric ([`ai/compare_result.py`](stroke_capture/ai/compare_result.py)) and the app's Compare view |
+| Check | Compare the result with the original | Designed metric ([`ai/compare_result.py`](stroke_capture/ai/compare_result.py)) and the app's Review step |
 
 > The project started as a façade-restoration scenario ([`Docs/reVIVE_restoration_scenario_explained.pdf`](Docs/reVIVE_restoration_scenario_explained.pdf),
 > [`revive_mock/`](revive_mock/)). It has since been reframed around no-code robot programming for AEC; the recordings,
@@ -99,8 +99,8 @@ re:VIVE treats the problem as **learning from demonstration**:
  │   speed, tilt, 90 Hz│       │  speed, tilt per point      │─────►│    → order + direction (learned)   │
  │ strokes found       │       │ order model:                │      │ 02 hand simulation (manner)        │
  │ automatically       │──────►│  which stroke next, which end│────►│ 03 robot simulation (UR10e, checks) │
- │ + DifferSketching   │       │ pre-trained on 206,055      │      │ 04 compare + export robot CSV      │
- │   206,055 strokes   │       │ tablet strokes              │      │    → UR robot (future exploration) │
+ │ + DifferSketching   │       │ pre-trained on 206,055      │      │ 04 review: how close, go or not    │
+ │   206,055 strokes   │       │ tablet strokes              │      │ 05 export robot CSV → UR robot     │
  └─────────────────────┘       └─────────────────────────────┘      └────────────────────────────────────┘
 ```
 
@@ -118,11 +118,22 @@ that works on a phone and a laptop, and a pipeline server (FastAPI) that runs th
 | 01 Upload | white | A photo, scan or robot CSV and the sheet size. The sheet is found, the drawing traced |
 | 02 Hand simulation | cobalt | A marker on paper in 3D, drawing the strokes in the learned order, with live speed, pressure, tilt and lean |
 | 03 Robot simulation | black | A UR3e / UR5e / UR10e arm in 3D redrawing it. Reach, wrist singularity, stretched elbow, arm flips and joint speed against the e-Series limits are checked at every target |
-| 04 Compare & export | neon | How close the robot line is to the ink (98% of the ink drawn for the room), checks, model or path-only file, dry run +30 mm, CSV download |
+| 04 Review | grey | Is it good enough? How close the robot line is to the ink (98% of the ink drawn for the room), the four robot checks, and a verdict: ready for a dry run, check what's left out, or not close yet. Then export, or go back and fix it |
+| 05 Export | neon | Model or path-only file, dry run +30 mm, CSV download. With warnings the button turns red and says how many ("Download dry-run CSV with 1,042 warnings"); the file still downloads |
+
+The rest of the app: a landing page ("No code.") with a pad to draw on and download your own line as a robot file,
+**Your drawings** (your projects and the examples), **Guideline**, **About**, and **Feedback**, a form that emails
+the three of us (through [FormSubmit](https://formsubmit.co), no server of ours). The buttons follow one rule: one
+neon main action per page, outlined secondary buttons, plain links for the rest.
+
+**Accounts.** Log in, sign up ("Don't have an account? Sign up here", with an email confirmation) and "Forgot your
+password?" (a link by email to `/reset-password`) run on [Supabase](https://supabase.com) Auth when its two keys are
+set at build time; without them the app falls back to a demo log-in where any email works. Only the account lives at
+Supabase: drawings are stored in the visitor's browser.
 
 What is real and what is a stand-in (from [`Bo/README.md`](Bo/README.md)): the robot CSV parser, the timeline and
 the UR kinematics (official DH parameters, closed-form IK, tested on 600 random poses) are real. The robot's housings
-are simplified, sign-in is a demo only, and projects are stored in the visitor's browser.
+are simplified, and projects are stored in the visitor's browser.
 
 ### Run it
 
@@ -156,24 +167,36 @@ REVIVE_MODEL="$(pwd)/../../stroke_capture/pipeline/examples/house/model.pt" npm 
 ```
 
 Check before every change: `npm run check:all` (TypeScript, ESLint, unit tests, build, Ruff, server tests).
-Shareable build: `npm run build:share` writes `Bo/app/dist-share/`, the version published at the app link.
+Shareable build: `npm run build:share` writes `Bo/app/dist-share/`, a single-page version for an artifact link.
+
+### Deploy (Render)
+
+The live app runs on [Render](https://render.com) (free plan) from [`render.yaml`](render.yaml), a Blueprint with
+two services that redeploy on every push to `main`:
+
+| Service | What | Address |
+|---|---|---|
+| `revive` | Static site: `Bo/app`, `npm ci && npm run build`; `/api/*` is forwarded to the server, every other path goes to the app | https://revive-f25i.onrender.com |
+| `revive-server` | Python web service: `Bo/server` (FastAPI), PyTorch CPU-only on Linux through `[tool.uv.sources]` in `Bo/server/pyproject.toml` | https://revive-server-npef.onrender.com/api/health |
+
+For real accounts, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Render › `revive` › Environment
+and redeploy; in Supabase › Authentication › URL Configuration, set the Site URL to the app's address and add
+`https://revive-f25i.onrender.com/**` to the Redirect URLs, so the confirmation and reset links come back to the app.
 
 ## 4. Example drawings in the app
 
-Everyone who opens the app finds 16 example drawings on **Your drawings**, each a ready project they can open in
-the hand simulation, the robot simulation and the export.
+Everyone who opens the app finds 10 example drawings on **Your drawings**, each a ready project they can open in
+the hand simulation, the robot simulation, the review and the export.
 
-<img src="Docs/readme/app_examples.png" width="100%" alt="The 16 example drawings in the app with their stroke counts">
+<img src="Docs/readme/app_examples.png" width="100%" alt="The 10 example drawings in the app with their stroke counts">
 
 | Example | Shows | Strokes |
 |---|---|---|
 | Room · Vase | Pen sketches (the original two) | 412 · 493 |
-| Façade panels · Parametric panel | Panel patterns for façades | 908 · 1,124 |
-| Drill & anchor points · MEP wall routes · Site graphics | On-site marking | 483 · 172 · 233 |
-| Plumbing marking · Fabrication elevation | Contractor drawings | 320 · 533 |
-| Engraved panel · Formliner · Tile pattern | Prefab and surfaces | 141 · 154 · 347 |
-| Feature wall · Sgraffito panel | Interiors and craft finishes | 165 · 216 |
-| Robot test sheet · Marking check sheet | Training and quality checks | 166 · 228 |
+| Curved connection · Circular pavilion · Columns · Ramp up | Our architectural sketches | 261 · 199 · 620 · 334 |
+| Nested figures · Cell pattern | Patterns: line work and cells | 117 · 351 |
+| Parametric panel | A panel pattern for façades | 1,124 |
+| Feature wall | An interior wall drawing | 165 |
 
 Every example is a folder in [`Bo/app/public/samples/`](Bo/app/public/samples/) (`drawing.jpg`, `model_robot.csv`,
 `path_only_robot.csv`, `meta.json`), made by the same pipeline as the server. To add one, put the image in
@@ -181,12 +204,13 @@ Every example is a folder in [`Bo/app/public/samples/`](Bo/app/public/samples/) 
 
 ```bash
 uv run python scripts/make_samples.py                 # all drawings in Bo/samples_src
-uv run python scripts/make_samples.py --only facade   # one again
-uv run python scripts/make_samples.py --remove tile   # take one out
+uv run python scripts/make_samples.py --only ramp-up  # one again
+uv run python scripts/make_samples.py --remove columns # take one out
 ```
 
 The script writes the folders, `public/samples/index.json` and `src/lib/samples.generated.ts`, the list the app
-reads. Room and vase stay first and are offered on the New drawing page too.
+reads. Room and vase stay first and are offered on the upload page too. The four sketches also draw the landing
+page's "No code." animation (`Bo/app/public/media/*-traced.svg`).
 
 ## 5. Hardware and setup
 | | |
@@ -580,7 +604,7 @@ Measured on sessions and drawings the models never saw.
 |---|---|---|
 | **Speed** (manner model, leave-one-session-out, 18 sessions, 1,075 strokes, DifferSketching pre-training) | **81 mm/s** error | 90–92 mm/s for the non-AI rules (average stroke, two-thirds power law) |
 | **Order** (learned next-stroke policy) | **64%** right starting end | 39% for a top-left rule |
-| **Tracing** (app Compare view, room example) | **98%** of the ink within 1 mm of the robot line | — |
+| **Tracing** (app Review step, room example) | **98%** of the ink within 1 mm of the robot line | — |
 | **KUKA simulation** (Grasshopper + PRC, KR6-10 R1100-2, fixed 15° tilt) | **2 of 4** drawings clear, all 4 run to the end | 6 of 6 CSVs pass the input checks · 8 → 0 critical issues on Nested Figures 04 |
 
 **Full chain on a drawing outside the training set** (error against the recorded hand, lower is better;
@@ -688,6 +712,7 @@ From `Bo/app` (the web app):
 | Check everything | `npm run check:all` |
 | Shareable build | `npm run build:share` |
 | Make the example drawings (from `Bo/server`) | `uv run python scripts/make_samples.py` |
+| Deploy | push to `main`: Render rebuilds both services from `render.yaml` |
 
 ## 19. Honest limits and next steps
 
@@ -714,6 +739,7 @@ From `Bo/app` (the web app):
 | [`Bo/server/`](Bo/server/) | Pipeline server (FastAPI) and `scripts/make_samples.py` |
 | [`Bo/samples_src/`](Bo/samples_src/) | Source images and settings of the app's example drawings |
 | [`Bo/blender/`](Bo/blender/) · [`Bo/pitch/`](Bo/pitch/) | UR10e robot cell render · pitch source and figures |
+| [`render.yaml`](render.yaml) | Render Blueprint: the live app and the pipeline server |
 | [`stroke_capture/`](stroke_capture/) | Recording, stroke detection, database, stroke library website, model training ([README](stroke_capture/README.md)) |
 | [`stroke_capture/pipeline/`](stroke_capture/pipeline/) | Photo → strokes → model → robot CSV ([README](stroke_capture/pipeline/README.md)) |
 | [`stroke_capture/ai/`](stroke_capture/ai/) | Order model, drawing sheets, element library, result check ([README](stroke_capture/ai/README.md)) |
@@ -735,6 +761,8 @@ From `Bo/app` (the web app):
 | `differsketching-pretrain` | The DifferSketching experiment (merged) |
 | `add-robot-brush-data` | The MRAC robot brush data (merged, PR #10) |
 | `kuka-prc-test` · `kuka-prc-results` | Grasshopper + PRC KUKA simulation test and its results (merged, PRs #12, #13) |
+| `render-deploy` · `render-server-url` | Deploy on Render (merged, PRs #15, #16) |
+| `site-updates-14dec` | New sketches, Feedback page, examples revised (merged, PR #17) |
 | `cmp-facade-segmentation` | Facade segmentation training script |
 
 ## 21. Team and references

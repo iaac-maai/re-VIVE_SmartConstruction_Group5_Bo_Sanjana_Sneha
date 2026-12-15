@@ -20,10 +20,14 @@ Bo/
 | 01 Upload | white | `/new`: photo, scan or robot CSV, sheet size, analysis |
 | 02 Hand simulation | cobalt | `/project/:id/hand`: blue marker on paper in 3D, live speed, pressure, tilt, lean, stroke order |
 | 03 Robot simulation | black | `/project/:id/robot`: UR arm in 3D, camera shots (3/4, front, side, top, pen close-up, spin), time and speed sliders, joints and checks live |
-| 04 Export | neon | `/project/:id/export`: checks, model or path-only file, dry run +30 mm, CSV download |
+| 04 Review | grey | `/project/:id/review`: is it good enough? Photo vs robot line (how close), the four robot checks, a verdict; then export or go back |
+| 05 Export | neon | `/project/:id/export`: model or path-only file, dry run +30 mm, CSV download (red, with the warning count, when the checks found something), a confirmation after the download |
 
-Public pages: home (scroll story), Guideline, About us, Contact, Log in. The logo slot (top left) is
-`app/src/components/LogoSlot.tsx`: drop the Figma SVG in there.
+Public pages: home (scroll story), Guideline, About us, Feedback, Log in (with sign up and "Forgot your password?"),
+`/reset-password`. The logo slot (top left) is `app/src/components/LogoSlot.tsx`.
+
+Buttons: `.pill.primary` (neon; black with neon text on neon pages) is the one main action of a page, `.pill` is an
+outlined secondary action, everything else is a plain link. The menu marks the page you are on with a line under it.
 
 ## Blender
 
@@ -60,7 +64,7 @@ only "photo of a drawing" needs the server.
 cd app && npm run check:all
 ```
 
-= TypeScript strict typecheck, ESLint, 32 unit tests, production build, Ruff, 18 server tests.
+= TypeScript strict typecheck, ESLint, 66 unit tests, production build, Ruff, server tests.
 
 ## What is real and what is a stand-in
 
@@ -71,9 +75,9 @@ cd app && npm run check:all
 | UR kinematics | UR3e / UR5e / UR10e DH parameters from Universal Robots; closed-form IK (8 solutions), tested FK∘IK = identity on 600 random poses |
 | Robot checks | Reach, wrist singularity, stretched elbow, arm flips, joint speed vs the e-Series limits |
 | Robot geometry | **Stand-in**: true link lengths and joint axes, simplified housings (same in the app and in Blender). Swap for real UR meshes later |
-| Sign-in | **Demo only**: nothing is checked, the password is never stored or sent |
+| Sign-in | **Supabase Auth** (`app/src/lib/supabaseAuth.ts`) when `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set at build time: sign up with email confirmation, log in, reset password by email. Without them: a demo log-in, nothing checked or stored |
 | Projects | Stored in this browser (IndexedDB) |
-| Contact form | Disabled until `CONTACT_EMAIL` is set in `app/src/pages/Contact.tsx` |
+| Feedback form | `/feedback`: sent through FormSubmit to Bo, with Sanjana and Sneha in cc; FormSubmit's one-time activation email must be confirmed once. If it can't be reached, the visitor's mail app opens, addressed to all three |
 | Pipeline model | `pipeline/examples/house/model.pt` (set `REVIVE_MODEL` to use another run) |
 
 ## Frames and units
