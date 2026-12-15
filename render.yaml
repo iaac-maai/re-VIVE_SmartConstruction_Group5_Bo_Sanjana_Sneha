@@ -36,6 +36,13 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      # real accounts (sign up, log in, reset password) through Supabase; read at build time.
+      # Values are set in the dashboard (Render › revive › Environment), not in this file.
+      # Without them the app keeps the demo log-in.
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        sync: false
     routes:
       # the app calls /api/... on its own address: forward it to the server.
       # Render named the server revive-server-npef; if it is ever recreated, check this URL.

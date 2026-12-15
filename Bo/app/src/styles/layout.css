@@ -476,4 +476,5 @@ table.csv th:nth-child(-n+3), table.csv td:nth-child(-n+3) { text-align: left; }
 .linkish { font: inherit; padding: 0; border: 0; background: none; color: var(--cobalt); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .linkish:disabled { opacity: 0.4; cursor: default; }
 
-.auth-tabs { margin-bottom: var(--s2); }
+.switch-way { margin: 0; padding-top: var(--s4); border-top: 1px solid var(--line); font-size: 15px; }
+.auth > .tone-cobalt .stroke.auth-sketch { width: min(560px, 96%); aspect-ratio: 297 / 210; height: auto; }
