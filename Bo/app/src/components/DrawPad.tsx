@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PAD_HEADER, PAD_SHEET, padStats, rowLine, toCsv, toRows, type PadPoint, type PadRow } from "../lib/drawPad";
+import { Confirm } from "./Confirm";
 import { prefersReducedMotion } from "../lib/pixels";
 
 const INK = "#192a9c";
@@ -23,6 +24,7 @@ export function DrawPad() {
   const [rows, setRows] = useState<PadRow[]>([]);
   const [stats, setStats] = useState({ targets: 0, lengthMm: 0, speed: 0 });
   const [started, setStarted] = useState(false);
+  const [done, setDone] = useState<number | null>(null);
 
   const render = (size: number) => {
     const c = canvas.current;
@@ -165,6 +167,7 @@ export function DrawPad() {
     a.download = "my-line_robot.csv";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setDone(rows.length);
   };
 
   const tail = rows.slice(-TAIL).map(rowLine);
@@ -204,13 +207,20 @@ export function DrawPad() {
         {[PAD_HEADER, ...(tail.length ? (rows.length > TAIL ? ["…", ...tail] : tail) : ["… draw a line on the sheet"])].join("\n")}
       </pre>
       <div className="row">
-        <button className="pill solid-neon" onClick={download} disabled={!rows.length}>
+        <button className="pill primary" onClick={download} disabled={!rows.length}>
           Download your robot file <span aria-hidden="true">↓</span>
         </button>
         <button className="pill" onClick={clear} disabled={!started}>
           Clear the sheet
         </button>
       </div>
+      {done !== null && (
+        <Confirm title="Your robot file is downloaded" onClose={() => setDone(null)}>
+          <p>
+            my-line_robot.csv · {done} targets. Every point of your line is a robot target, at the speed your hand moved.
+          </p>
+        </Confirm>
+      )}
     </div>
   );
 }
