@@ -276,7 +276,7 @@ export default function NewProject() {
                 </div>
               )}
 
-              <button className="pill accent block" type="submit" disabled={!file || busy || (kind === "image" && server === "checking")} style={{ minHeight: 60 }}>
+              <button className="pill primary block" type="submit" disabled={!file || busy || (kind === "image" && server === "checking")} style={{ minHeight: 60 }}>
                 {busy ? "Analysing…" : kind === "csv" ? "Open the simulations" : "Analyse the drawing"} <span className="arrow">→</span>
               </button>
               <div className="row">

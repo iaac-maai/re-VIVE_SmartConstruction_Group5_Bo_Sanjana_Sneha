@@ -132,7 +132,7 @@ export default function HandStep() {
         <p className="body-2" style={{ color: "rgb(11 11 15 / 0.6)" }}>
           {project.widths ? "Line width as measured in the photo; pressure, speed and tilt are the model's prediction." : "Line width follows the predicted pressure."} Faint blue: the strokes still to come.
         </p>
-        <Link className="pill solid" to={`/project/${project.id}/robot`} style={{ ["--fg" as string]: "var(--black)", ["--bg" as string]: "var(--white)" }}>
+        <Link className="pill primary" to={`/project/${project.id}/robot`}>
           Next: the robot draws it <span className="arrow">→</span>
         </Link>
       </div>

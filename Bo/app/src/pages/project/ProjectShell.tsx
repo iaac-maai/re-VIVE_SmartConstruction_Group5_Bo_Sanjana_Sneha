@@ -32,7 +32,7 @@ export default function ProjectShell() {
         <h1 className="d-l">This drawing is not here.</h1>
         <p className="body-2">Drawings are kept in the browser they were made in.</p>
         <div className="row">
-          <Link className="pill accent" to="/dashboard">
+          <Link className="pill primary" to="/dashboard">
             Back to the dashboard
           </Link>
         </div>
@@ -147,7 +147,7 @@ function Loaded({ project, onChange }: { project: Project; onChange: (p: Project
                 Analysing it again replaces the robot file; the photo, name and sheet stay.
               </span>
             </div>
-            <button className="pill accent" onClick={() => void analyseAgain()} disabled={again.busy}>
+            <button className="pill primary" onClick={() => void analyseAgain()} disabled={again.busy}>
               {again.busy ? "Analysing…" : "Analyse again"} <span className="arrow">→</span>
             </button>
           </div>

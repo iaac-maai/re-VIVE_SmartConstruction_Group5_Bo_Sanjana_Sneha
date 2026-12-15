@@ -194,7 +194,7 @@ export default function RobotStep() {
         <Link className="pill" to={`/project/${project.id}/hand`}>
           ← Hand simulation
         </Link>
-        <Link className="pill neon" to={`/project/${project.id}/export`}>
+        <Link className="pill primary" to={`/project/${project.id}/export`}>
           Next: export for the robot <span className="arrow">→</span>
         </Link>
       </div>
