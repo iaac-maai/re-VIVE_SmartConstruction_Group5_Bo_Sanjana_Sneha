@@ -46,9 +46,16 @@ img, video, canvas { display: block; max-width: 100%; }
 }
 .pill:hover { transform: translateY(-1px); }
 .pill:active { transform: translateY(0); }
-.pill.accent { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.pill.neon { background: var(--neon); color: var(--black); border-color: var(--neon); }
-.pill.solid { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+/* Three kinds of action, the same everywhere:
+   .pill.primary  the one main action of a page or step: neon fill, black text
+   .pill          a secondary action: outline in the text colour
+   a plain link   for everything else.
+   The step colours (cobalt hand, black robot, neon export) are backgrounds and highlights, never button colours.
+   .pill.primary.warn: the main action still works but something needs a look first (red). */
+.pill.primary { background: var(--neon); color: var(--black); border-color: var(--neon); }
+/* neon on a neon page would vanish: there the main action flips to black with neon text */
+.tone-neon .pill.primary { background: var(--black); color: var(--neon); border-color: var(--black); }
+.pill.primary.warn { background: var(--bad); color: var(--black); border-color: var(--bad); }
 .pill.small { min-height: 38px; padding: 0 16px; font-size: 14px; }
 .pill.block { width: 100%; }
 .pill:disabled { opacity: 0.38; cursor: not-allowed; transform: none; }

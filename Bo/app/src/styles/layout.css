@@ -12,10 +12,13 @@
 /* on its own, so the build keeps the unprefixed blur next to the -webkit- one */
 @supports (backdrop-filter: blur(1px)) { .site-header { backdrop-filter: saturate(1.4) blur(14px); } }
 .site-header .wrap { height: 100%; display: flex; align-items: center; gap: var(--s5); }
-.site-nav { margin-left: auto; display: flex; align-items: center; gap: var(--s2); }
-.site-nav a.navlink { text-decoration: none; font-size: 15px; font-weight: 500; padding: 10px 16px; border-radius: var(--r-pill); color: var(--black); }
-.site-nav a.navlink:hover { background: var(--grey); }
-.site-nav a.navlink.active { background: var(--black); color: var(--white); }
+.site-nav { margin-left: auto; display: flex; align-items: center; gap: var(--s5); }
+/* menu links are words, not buttons: the page you are on gets a blue line under it, hover a thin one */
+.site-nav a.navlink { --mark: var(--cobalt); position: relative; text-decoration: none; font-size: 15px; font-weight: 500; padding: 10px 0; color: var(--black); }
+.site-nav a.navlink::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 2px; background: var(--mark); transform: scaleX(0); transform-origin: left; transition: transform 0.18s steps(3); }
+.site-nav a.navlink:hover::after { transform: scaleX(1); height: 1px; }
+.site-nav a.navlink.active { color: var(--mark); }
+.site-nav a.navlink.active::after { transform: scaleX(1); height: 2px; }
 .nav-toggle { display: none; }
 
 /* The logo: the pixel wordmark (Wordmark.tsx), cobalt on the white header. */
@@ -31,9 +34,29 @@
 .site-header.tone-neon .logo-slot { color: var(--black); }
 .logo-slot { transition: color 0.25s var(--ease); }
 .site-header:not(.tone-white) .site-nav a.navlink { color: var(--fg); }
-.site-header:not(.tone-white) .site-nav a.navlink:hover { background: color-mix(in srgb, var(--fg) 12%, transparent); }
-.site-header:not(.tone-white) .site-nav a.navlink.active { background: var(--fg); color: var(--bg); }
-.site-header.tone-neon .pill.neon { background: var(--black); color: var(--neon); border-color: var(--black); }
+/* blue disappears on the cobalt and black bars: the line turns neon there */
+.site-header.tone-cobalt .site-nav a.navlink, .site-header.tone-black .site-nav a.navlink { --mark: var(--neon); }
+.site-header.tone-cobalt .site-nav a.navlink.active, .site-header.tone-black .site-nav a.navlink.active { color: var(--fg); }
+
+/* signed in: your name in the bar, log out under it */
+.me { position: relative; }
+.me-btn { display: inline-flex; align-items: center; gap: 8px; }
+.me-dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--cobalt); color: var(--white); font-size: 13px; font-weight: 600; }
+.site-header.tone-cobalt .me-dot { background: var(--neon); color: var(--black); }
+.me-menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 220px; padding: 8px; background: var(--white); color: var(--black); border: 1.5px solid var(--black); border-radius: 18px; display: grid; gap: 2px; z-index: 40; }
+.me-menu .who { padding: 8px 12px 10px; font-size: 13px; color: #55565f; border-bottom: 1px solid var(--line); margin-bottom: 4px; overflow-wrap: anywhere; }
+.me-menu a, .me-menu button { font: inherit; font-size: 15px; text-align: left; padding: 10px 12px; border: 0; border-radius: 10px; background: none; color: inherit; text-decoration: none; cursor: pointer; }
+.me-menu a:hover, .me-menu button:hover { background: var(--grey); }
+/* the log-in page asks only one thing: no menu */
+.site-header.bare .site-nav, .site-header.bare .nav-toggle { display: none; }
+
+/* a short confirmation (download done, saved): click anywhere outside to close */
+.confirm-back { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: var(--gutter); background: rgb(11 11 15 / 0.35); }
+.confirm { max-width: 460px; width: 100%; padding: var(--s6); background: var(--white); color: var(--black); border: 2px solid var(--black); border-radius: var(--r-card); display: grid; gap: var(--s3); }
+.confirm .tick { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--neon); border: 1.5px solid var(--black); font-size: 22px; }
+.confirm h2 { margin: 0; font-size: var(--t-title); font-weight: 500; letter-spacing: -0.02em; }
+.confirm p { margin: 0; }
+.confirm .caption { color: #55565f; }
 
 /* the logo: inline SVG filled with the current colour */
 .wordmark { display: block; }
@@ -47,9 +70,11 @@
     transform: translateY(-8px); opacity: 0; pointer-events: none; transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
   }
   .site-nav.open { opacity: 1; transform: none; pointer-events: auto; }
-  .site-nav a.navlink { font-size: 22px; padding: 16px 0; border-radius: 0; border-bottom: 1px solid var(--line); }
-  .site-nav a.navlink.active { background: none; color: var(--cobalt); }
-  .site-nav .pill { margin-top: var(--s5); }
+  .site-nav a.navlink { font-size: 22px; padding: 16px 0; border-radius: 0; border-bottom: 1px solid var(--line); color: var(--black) !important; }
+  .site-nav a.navlink::after { bottom: -1px; }
+  .site-nav a.navlink.active { color: var(--cobalt) !important; }
+  .site-nav .me { margin-top: var(--s5); }
+  .me-menu { position: static; margin-top: 8px; }
 }
 
 .site-main { flex: 1; }
@@ -255,7 +280,6 @@ table.csv th:nth-child(-n+3), table.csv td:nth-child(-n+3) { text-align: left; }
 /* ---------- shared reference style: step ovals, solid neon pill, framed media ---------- */
 .step-oval { display: inline-flex; align-items: center; gap: 14px; height: 52px; padding: 0 28px 0 8px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 18px; }
 .step-oval b { font-weight: 400; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--fg); color: var(--bg); font-size: 15px; }
-.pill.solid-neon { background: var(--black); color: var(--neon); border-color: var(--black); }
 .home-hero { padding-bottom: var(--s8); }
 .home-hero .giant { font-size: min(24vw, 360px); }
 .home-foot { display: grid; gap: var(--s5); flex: 0 1 440px; }
@@ -429,11 +453,25 @@ table.csv th:nth-child(-n+3), table.csv td:nth-child(-n+3) { text-align: left; }
 .rules dt { font-variant-numeric: tabular-nums; }
 /* pills and step ovals fill in steps, like a screen redrawing, not a soft fade */
 .pill:not(:disabled):hover { transition: background-color 0.18s steps(3), color 0.18s steps(3), transform 0.2s var(--ease); }
-.pill:not(.solid):not(.neon):not(.accent):not(.solid-neon):not(:disabled):hover { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-.pill.solid-neon:not(:disabled):hover { background: var(--neon); color: var(--black); border-color: var(--black); }
-.tone-cobalt .pill.solid-neon:not(:disabled):hover, .tone-black .pill.solid-neon:not(:disabled):hover { border-color: var(--neon); }
+.pill:not(.primary):not(:disabled):hover { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.pill.primary:not(:disabled):hover { background: var(--black); color: var(--neon); border-color: var(--black); }
+.tone-black .pill.primary:not(:disabled):hover { border-color: var(--neon); }
+.tone-neon .pill.primary:not(.warn):not(:disabled):hover { background: var(--neon); color: var(--black); border-color: var(--black); }
+.pill.primary.warn:not(:disabled):hover { background: var(--black); color: var(--bad); }
 .step-oval { transition: background-color 0.18s steps(3), color 0.18s steps(3); }
 .step-oval:hover { background: var(--fg); color: var(--bg); }
 .ovals li { transition: background-color 0.18s steps(3), color 0.18s steps(3); }
 .ovals li:hover { background: var(--fg); color: var(--bg); position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .pen-tip, .pixel-field, .pixel-cursor { display: none; } .draw-in { animation: none; stroke-dashoffset: 0; } .pad-hint { animation: none; } }
+
+/* the end of the export step: the download again, so the last thing on the page is the next step */
+
+.export-end h2 { font-size: var(--t-title); font-weight: 500; letter-spacing: -0.02em; }
+.export-end { margin-top: var(--s7); padding: var(--s6); border-radius: var(--r-card); background: var(--grey); }
+.export-end-row { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
+.export-end-row .pill.block { width: auto; flex: 0 1 420px; }
+
+/* log-in: a quiet third way in */
+.guest-way { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; padding-top: var(--s4); border-top: 1px solid var(--line); }
+.linkish { font: inherit; padding: 0; border: 0; background: none; color: var(--cobalt); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.linkish:disabled { opacity: 0.4; cursor: default; }
