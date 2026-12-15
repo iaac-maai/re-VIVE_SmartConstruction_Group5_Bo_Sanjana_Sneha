@@ -35,7 +35,7 @@ export interface Project {
 }
 
 /** The workflow, in order. Upload is done once a project exists. */
-export const STEPS = ["upload", "hand", "robot", "export"] as const;
+export const STEPS = ["upload", "hand", "robot", "review", "export"] as const;
 export type Step = (typeof STEPS)[number];
 
 export function progress(p: Project): Step[] {

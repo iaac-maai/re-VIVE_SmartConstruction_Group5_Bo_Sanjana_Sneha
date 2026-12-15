@@ -13,9 +13,13 @@ const PAINT: Record<number, [number, number, number] | null> = {
  * The original photo against the robot's path, on the same sheet: one map, three numbers.
  * White: ink the robot draws. Neon: ink it leaves out. Black: robot line where the photo has no ink.
  */
-export function CompareView({ photo, sheetMm, rows }: { photo?: string; sheetMm?: [number, number]; rows: readonly RobotRow[] }) {
+export function CompareView({ photo, sheetMm, rows, onResult }: { photo?: string; sheetMm?: [number, number]; rows: readonly RobotRow[]; onResult?: (r: Comparison) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [result, setResult] = useState<Comparison | null>(null);
+  const report = useRef(onResult);
+  useEffect(() => {
+    report.current = onResult;
+  }, [onResult]);
   const [error, setError] = useState<string | null>(null);
   const [sw, sh] = sheetMm ?? [297, 210];
   const w = Math.round(sw / CELL_MM);
@@ -43,6 +47,7 @@ export function CompareView({ photo, sheetMm, rows }: { photo?: string; sheetMm?
         for (let i = 0; i < v.length; i++) v[i] = Math.min(px[i * 4]!, px[i * 4 + 1]!, px[i * 4 + 2]!) / 255;
         const res = compare(inkMask(v, w, h), pathMask(rows, sh, w, h), w, h);
         setResult(res);
+        report.current?.(res);
       }, 30);
     };
     img.onerror = () => setError("The photo could not be loaded.");

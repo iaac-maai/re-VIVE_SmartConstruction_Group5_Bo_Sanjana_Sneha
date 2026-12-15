@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { progress, type Project, type Step } from "../lib/projects";
 import { STEP_INFO } from "../lib/workflow";
 
-/** The four steps, each in its own colour; the current one is filled. */
+/** The five steps, each in its own colour; the current one is filled. */
 export function Stepper({ id, current, project }: { id?: string; current: Step; project?: Project }) {
   const done = new Set(project ? progress(project) : []);
   return (

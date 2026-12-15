@@ -111,7 +111,8 @@ export function Layout() {
                 <li><Link to={user ? "/new" : "/login"}>01 Upload</Link></li>
                 <li><Link to="/guide#hand">02 Hand simulation</Link></li>
                 <li><Link to="/guide#robot">03 Robot simulation</Link></li>
-                <li><Link to="/guide#export">04 Export</Link></li>
+                <li><Link to="/guide#review">04 Review</Link></li>
+                <li><Link to="/guide#export">05 Export</Link></li>
               </ul>
             </div>
             <div className="stack-s">
@@ -128,7 +129,7 @@ export function Layout() {
                 {user ? (
                   <>
                     <li><Link to="/dashboard">Dashboard</Link></li>
-                    <li><Link to="/new">New drawing</Link></li>
+                    <li><Link to="/new">Upload a new drawing</Link></li>
                   </>
                 ) : (
                   <li><Link to="/login">Log in</Link></li>

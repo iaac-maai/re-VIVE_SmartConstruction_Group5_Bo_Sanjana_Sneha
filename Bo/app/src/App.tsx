@@ -17,6 +17,7 @@ const NewProject = lazy(() => import("./pages/NewProject"));
 const ProjectShell = lazy(() => import("./pages/project/ProjectShell"));
 const HandStep = lazy(() => import("./pages/project/HandStep"));
 const RobotStep = lazy(() => import("./pages/project/RobotStep"));
+const ReviewStep = lazy(() => import("./pages/project/ReviewStep"));
 const ExportStep = lazy(() => import("./pages/project/ExportStep"));
 
 const page = (el: ReactNode) => <Suspense fallback={<div className="wrap app-page cap">Loading…</div>}>{el}</Suspense>;
@@ -43,6 +44,7 @@ const routes = [
           { index: true, element: <Navigate to="hand" replace /> },
           { path: "hand", element: page(<HandStep />) },
           { path: "robot", element: page(<RobotStep />) },
+          { path: "review", element: page(<ReviewStep />) },
           { path: "export", element: page(<ExportStep />) },
         ],
       },
