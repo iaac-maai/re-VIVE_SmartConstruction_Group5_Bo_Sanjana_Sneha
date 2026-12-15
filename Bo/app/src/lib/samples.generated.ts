@@ -11,11 +11,6 @@ export const GENERATED_SAMPLES: readonly Sample[] = [
   { id: "ramp-up", name: "Ramp up (example)", label: "Try the ramp", strokes: 334 },
   { id: "nested-figures", name: "Nested figures (example)", label: "Try the nested figures", strokes: 117 },
   { id: "cell-pattern", name: "Cell pattern (example)", label: "Try the cell pattern", strokes: 351 },
-  { id: "mep", name: "MEP wall routes (example)", label: "Try the MEP routes", strokes: 172 },
   { id: "parametric", name: "Parametric panel (example)", label: "Try the parametric panel", strokes: 1124 },
-  { id: "engraving", name: "Engraved panel (example)", label: "Try the engraved panel", strokes: 141 },
-  { id: "plumbing", name: "Plumbing marking (example)", label: "Try the plumbing marking", strokes: 320 },
   { id: "contours", name: "Feature wall (example)", label: "Try the feature wall", strokes: 165 },
-  { id: "sgraffito", name: "Sgraffito panel (example)", label: "Try the sgraffito panel", strokes: 216 },
-  { id: "test-sheet", name: "Robot test sheet (example)", label: "Try the robot test sheet", strokes: 166 },
 ];
