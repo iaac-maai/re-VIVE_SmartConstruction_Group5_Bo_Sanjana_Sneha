@@ -64,11 +64,11 @@ export default function Home() {
               <b>No-code robot programming.</b> A photo of a drawing in; a robot that draws it the way a hand did.
             </p>
             <div className="row">
-              <a className="pill solid-neon" href="#workflow">
-                Start with a drawing <span aria-hidden="true">✳</span>
-              </a>
+              <Link className="pill primary" to={start} state={startState} data-no-pixel={noPixel}>
+                Upload a new drawing <span aria-hidden="true">✳</span>
+              </Link>
               <a className="pill" href="#try">
-                Try it here
+                Draw it yourself
               </a>
             </div>
           </div>
@@ -88,8 +88,8 @@ export default function Home() {
                 </div>
               ))}
             </dl>
-            <Link className="pill solid-neon" to={start} state={startState} data-no-pixel={noPixel}>
-              Upload your drawing <span aria-hidden="true">✳</span>
+            <Link className="pill primary" to={start} state={startState} data-no-pixel={noPixel}>
+              Upload a new drawing <span aria-hidden="true">✳</span>
             </Link>
           </div>
           <div>
@@ -191,8 +191,8 @@ export default function Home() {
         <h2 className="giant">Your turn.</h2>
         <div className="wrap giant-foot">
           <div className="row">
-            <Link className="pill solid-neon" to={start} state={startState} data-no-pixel={noPixel}>
-              Start with a drawing <span aria-hidden="true">✳</span>
+            <Link className="pill primary" to={start} state={startState} data-no-pixel={noPixel}>
+              Upload a new drawing <span aria-hidden="true">✳</span>
             </Link>
             <Link className="pill" to="/guide">
               Guideline
