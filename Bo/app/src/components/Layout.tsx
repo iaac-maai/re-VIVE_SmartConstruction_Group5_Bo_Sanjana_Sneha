@@ -17,6 +17,8 @@ export function Layout() {
   const { user, signOut } = useAuth();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  // the log-in page shows only the logo: one question, no menu
+  const bare = location.pathname === "/login";
   const [scrolled, setScrolled] = useState(false);
   const header = useRef<HTMLElement>(null);
   // the bar takes the tone of the section passing under it, so the logo can follow:
@@ -58,7 +60,7 @@ export function Layout() {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header ref={header} className={`site-header tone-${open ? "white" : tone}${scrolled ? " scrolled" : ""}`}>
+      <header ref={header} className={`site-header tone-${open ? "white" : tone}${scrolled ? " scrolled" : ""}${bare ? " bare" : ""}`}>
         <div className="wrap">
           <LogoSlot />
           <button
@@ -81,17 +83,12 @@ export function Layout() {
               </NavLink>
             ))}
             {user ? (
-              <button className="pill small" onClick={() => void signOut()}>
-                Log out
-              </button>
+              <Me name={user.name} email={user.email} onSignOut={() => void signOut()} />
             ) : (
               <NavLink className="navlink" to="/login">
                 Log in
               </NavLink>
             )}
-            <Link className="pill small neon" to={user ? "/new" : "/login"} state={user ? undefined : { from: "/new" }}>
-              New drawing
-            </Link>
           </nav>
         </div>
       </header>
@@ -168,4 +165,42 @@ function toneUnder(bar: HTMLElement | null): Tone {
   }
   const m = best?.className.toString().match(/\btone-(white|grey|cobalt|black|neon)\b/);
   return (m?.[1] as Tone | undefined) ?? "white";
+}
+
+/** Signed in: your name stays in the bar, so it's clear whose drawings these are; log out sits under it. */
+function Me({ name, email, onSignOut }: { name: string; email: string; onSignOut: () => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  return (
+    <div className="me" ref={box}>
+      <button className="pill small me-btn" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((o) => !o)}>
+        <span className="me-dot" aria-hidden="true">
+          {name.charAt(0).toUpperCase()}
+        </span>
+        {name} <span aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div className="me-menu" role="menu">
+          <span className="who">Logged in as {email}</span>
+          <Link role="menuitem" to="/dashboard" onClick={() => setOpen(false)}>
+            Your drawings
+          </Link>
+          <button role="menuitem" onClick={onSignOut}>
+            Log out
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }
