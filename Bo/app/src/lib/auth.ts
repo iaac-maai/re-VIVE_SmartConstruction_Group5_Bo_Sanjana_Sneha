@@ -19,7 +19,9 @@ export interface AuthService {
 const KEY = "revive.demo-user";
 
 /** One-tap demo accounts for the group; each keeps its own drawings in the browser. */
-export const DEMO_PEOPLE = ["Bo", "Sanjana", "Sneha", "Guest"] as const;
+export const DEMO_PEOPLE = ["Bo", "Sanjana", "Sneha"] as const;
+/** "Continue as guest" on the log-in page. */
+export const GUEST = "Guest";
 export const demoEmail = (name: string) => `${name.toLowerCase()}@revive.demo`;
 
 /**

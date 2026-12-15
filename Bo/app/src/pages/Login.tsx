@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { motion } from "motion/react";
-import { DEMO_PEOPLE, demoEmail, useAuth } from "../lib/auth";
+import { DEMO_PEOPLE, GUEST, demoEmail, useAuth } from "../lib/auth";
 import { RECORDED_STROKE } from "../lib/recordedStroke";
 
 export default function Login() {
@@ -65,11 +65,11 @@ export default function Login() {
           )}
           <label className="field">
             <span>Email</span>
-            <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+            <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="name@students.iaac.net" required />
           </label>
           <label className="field">
             <span>Password</span>
-            <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+            <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" placeholder="Your password" required />
           </label>
           {error && (
             <p className="note bad" role="alert">
@@ -77,8 +77,14 @@ export default function Login() {
             </p>
           )}
           <div className="row">
-            <button className="pill solid-neon" type="submit" disabled={busy}>
+            <button className="pill primary" type="submit" disabled={busy}>
               {busy ? "Logging in…" : "Log in"} <span aria-hidden="true">✳</span>
+            </button>
+          </div>
+          <div className="guest-way">
+            <span className="caption">Just looking?</span>
+            <button type="button" className="linkish" disabled={busy} onClick={() => void enter(demoEmail(GUEST), "guest")}>
+              Continue as guest
             </button>
           </div>
           {kind === "demo" && <p className="caption">Demo log-in: nothing is checked, stored or sent. Drawings stay in this browser.</p>}
