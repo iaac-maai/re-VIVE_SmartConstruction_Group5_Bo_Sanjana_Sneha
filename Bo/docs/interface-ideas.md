@@ -53,7 +53,7 @@ number, VT323 for the wordmark only. All of it is in `app/src/styles/tokens.css`
 
 ## Open decisions
 
-- **Which robot is in the lab?** UR3e / UR5e / UR10e changes reach and joint limits. Default is UR5e.
+- **Which robot is in the lab?** UR3e / UR5e / UR10e changes reach and joint limits. Default is UR10e.
 - **Pen holder length** (default 150 mm) and **board position**: measure in the cell.
 - **Real sign-in:** Supabase or the IAAC account, or keep it demo-only for the jury.
 - **Figma:** draft 01 of the app is at https://www.figma.com/design/SVZkC3z1oO0APpad8iPpu4

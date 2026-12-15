@@ -20,7 +20,15 @@ export interface Cell {
   toolLength: number;
 }
 
-export const DEFAULT_CELL: Cell = { boardOrigin: [0.3, -0.1, 0], boardYaw: 0, toolLength: 0.15 };
+/**
+ * The default cell, set for the UR10e (the lab's arm): the board 500 mm out and 200 mm to the side.
+ * Every example is in reach there with no arm flips, and the shoulder and elbow (120°/s on the UR10e)
+ * have to hurry less often than with the board close in.
+ */
+export const DEFAULT_CELL: Cell = { boardOrigin: [0.5, -0.2, 0], boardYaw: 0, toolLength: 0.15 };
+
+/** Where the board sat when the app defaulted to a UR5e. */
+export const UR5E_CELL: Cell = { boardOrigin: [0.3, -0.1, 0], boardYaw: 0, toolLength: 0.15 };
 
 /** A reasonable "ready" pose above the board, the start for choosing IK branches. */
 export const HOME: Joints = [0, -Math.PI / 2, Math.PI / 2, -Math.PI / 2, -Math.PI / 2, 0];

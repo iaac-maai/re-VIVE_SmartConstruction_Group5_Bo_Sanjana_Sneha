@@ -13,7 +13,7 @@ const photoProject = (over: Partial<Project> = {}): Project => ({
   csv: "old",
   csvPathOnly: "old-a",
   photo: "data:image/png;base64,iVBORw0KGgo=",
-  robot: "UR5e",
+  robot: "UR10e",
   cell: DEFAULT_CELL,
   sheetMm: [297, 210],
   seen: { upload: true, hand: true },

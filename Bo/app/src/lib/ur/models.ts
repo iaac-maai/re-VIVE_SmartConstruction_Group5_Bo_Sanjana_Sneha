@@ -64,5 +64,8 @@ export const UR_MODELS: Record<URModel["id"], URModel> = {
   },
 };
 
+/** The arm in the lab: every new drawing and example opens on it. */
+export const DEFAULT_ROBOT: URModel["id"] = "UR10e";
+
 /** UR joints turn ±360°. */
 export const JOINT_LIMIT = 2 * Math.PI;

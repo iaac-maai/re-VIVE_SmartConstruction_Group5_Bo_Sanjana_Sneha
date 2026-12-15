@@ -19,7 +19,7 @@ heading, what we built on that curve, what broke, and what it opens.
 | 08 | white | **One photo in, one robot file out.** | System diagram from the app's About: browser lane, server lane, the two learned steps ✳. | Bo · 0:20 |
 | 08b | grey | **A photo is enough.** | Room photo as a flat sheet → the room traced, white on cobalt. A4 · photo or scan; 412 strokes found. | Bo · 0:20 |
 | 08c | white | **The line gets its hand back.** | The About page's model diagram: recorded stroke → Manner model ✳ (BiLSTM) → speed / pressure / tilt; stroke 01 of the room: 290 mm/s, 0.88 mm, 21°. | Bo · 0:30 |
-| 08d | black | **Then the robot draws it.** | Blender UR5e video (the room, 446 s at 18.6×) + 5,063 targets · 7.55 m · 1,266 places a joint is too fast. | Bo · 0:25 |
+| 08d | black | **Then the robot draws it.** | Blender UR10e video (the room, 446 s at 18.6×) + 5,063 targets · 7.55 m · 1,042 places a joint is too fast. | Bo · 0:25 |
 | 08e | neon | **One file for the robot.** | First rows of model_robot.csv; 5,063 rows, one per target. | Bo · 0:15 |
 | 09 | black | **Demo** | 55 s screen recording of the real app on the room drawing: upload → trace → hand simulation → robot simulation → Compare (demo/revive-demo.mp4; re-record with demo/record.mjs). | Bo · 1:05 |
 | 10 | grey | **What broke, and what we did next.** | Failure log, five rows: tried → what happened → what we did. | Sneha · 1:10 |

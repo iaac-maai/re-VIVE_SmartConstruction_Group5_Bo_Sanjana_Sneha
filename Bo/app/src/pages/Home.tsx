@@ -27,7 +27,7 @@ const HAND = [
 const ROBOT = [
   ["5,063", "targets, all in reach"],
   ["7.55 m", "of line, 412 strokes"],
-  ["1,266", "places a joint is too fast"],
+  ["1,042", "places a joint is too fast"],
 ] as const;
 
 function Step({ n, label }: { n: string; label: string }) {
@@ -141,8 +141,8 @@ export default function Home() {
             </dl>
           </div>
           <figure className="film">
-            <video src={asset("media/robot-draws.mp4")} poster={asset("media/robot-poster.webp")} autoPlay muted loop playsInline aria-label="Rendered simulation: a UR5e robot arm drawing the room example with a blue marker, sped up" />
-            <figcaption className="caption">Rendered in Blender · UR5e · the room, 446 s played at 18.6×</figcaption>
+            <video src={asset("media/robot-draws.mp4")} poster={asset("media/robot-poster.webp")} autoPlay muted loop playsInline aria-label="Rendered simulation: a UR10e robot arm drawing the room example with a blue marker, sped up" />
+            <figcaption className="caption">Rendered in Blender · UR10e · the room, 446 s played at 18.6×</figcaption>
           </figure>
         </div>
       </section>

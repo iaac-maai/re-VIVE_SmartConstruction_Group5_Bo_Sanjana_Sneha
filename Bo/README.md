@@ -9,7 +9,7 @@ This folder is separate from the team repository. It **reads** the team's pipeli
 Bo/
   app/      web app (React + TypeScript + Vite, three.js for the robot) — works on phone and laptop
   server/   pipeline server (FastAPI): own detailed tracing (server/revive_server/trace.py, reuses the team's skeleton walker) → predict → export_robot, team code unchanged
-  blender/  robot_cell.py: the UR5e drawing the house, rendered for the site (video + stills)
+  blender/  robot_cell.py: the UR10e drawing the house, rendered for the site (video + stills)
   docs/     interface ideas, decisions
 ```
 
@@ -31,7 +31,7 @@ Public pages: home (scroll story), Guideline, About us, Contact, Log in. The log
 /Applications/Blender.app/Contents/MacOS/Blender -b -P blender/robot_cell.py
 ```
 
-Builds the UR5e from the same DH parameters as the app, solves every row of the house robot file
+Builds the UR10e from the same DH parameters as the app, solves every row of the house robot file
 (numerical IK, worst error < 1e-7), and renders `app/public/media/` (video, hero, poster, marker close-up).
 Add `-- --preview` for a fast half-size test.
 

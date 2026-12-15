@@ -1,4 +1,5 @@
 import { DEFAULT_CELL } from "./ur/plan";
+import { DEFAULT_ROBOT } from "./ur/models";
 import { newId, type Project } from "./projects";
 import { asset } from "./asset";
 import { GENERATED_SAMPLES } from "./samples.generated";
@@ -62,7 +63,7 @@ export async function sampleProject(owner: string, id: SampleId = "room"): Promi
     widths: meta.widths,
     order: meta.order,
     analysedAt: "2026-12-08T00:00:00.000Z",
-    robot: "UR5e",
+    robot: DEFAULT_ROBOT,
     cell: DEFAULT_CELL,
   };
 }

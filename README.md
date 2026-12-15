@@ -6,14 +6,14 @@ Can a photo of a drawing become a program a robot can run, **without writing cod
 
 re:VIVE says yes. We recorded how people draw with an HTC Vive tracker on a pen, trained AI models that learn
 **how** a line is drawn (speed, pressure, tilt) and **in what order**, and built a web app that takes a photo of a
-drawing and returns a file a robot can run. The app shows the hand drawing it, simulates a Universal Robots UR5e
+drawing and returns a file a robot can run. The app shows the hand drawing it, simulates a Universal Robots UR10e
 arm redrawing it with every joint checked, and exports the robot CSV. No KRL, no URScript, no Rhino, no Grasshopper.
 The same CSV also loads unchanged into Grasshopper and simulates on a KUKA arm in PRC ([test](stroke_capture/robot_tests/20261213_kuka_prc/)).
 
 <p align="center">
   <img src="Docs/readme/app_steps.png" width="100%" alt="The four steps of the re:VIVE web app: upload, hand simulation, robot simulation, compare and export">
 </p>
-<p align="center"><sub>The re:VIVE web app on the room drawing: <b>01</b> upload a photo · <b>02</b> hand simulation (strokes in order, with predicted speed, pressure and tilt) · <b>03</b> robot simulation (a UR5e redraws it, every joint checked) · <b>04</b> compare and export the robot CSV (98% of the ink drawn).</sub></p>
+<p align="center"><sub>The re:VIVE web app on the room drawing: <b>01</b> upload a photo · <b>02</b> hand simulation (strokes in order, with predicted speed, pressure and tilt) · <b>03</b> robot simulation (a UR10e redraws it, every joint checked) · <b>04</b> compare and export the robot CSV (98% of the ink drawn).</sub></p>
 
 | | |
 |---|---|
@@ -22,7 +22,7 @@ The same CSV also loads unchanged into Grasshopper and simulates on a KUKA arm i
 | **Pitch** | https://claude.ai/artifact/6z2UtexUPr8UGrQCeyv4C9 — the scrolling presentation (source in [`Bo/pitch`](Bo/pitch)) |
 | **Training data** | **1,979 strokes recorded**, 1,837 usable · 31 sessions · 350 m of line · 212,000 pen samples · plus 206,055 public DifferSketching strokes for pre-training |
 | **Models** | Manner model (bidirectional LSTM) · drawing-order model (learned next-stroke policy) · photo → strokes tracer |
-| **Output** | Robot CSV (11 columns per target) → simulated on a UR5e in the app, and on a KUKA Agilus in Grasshopper + PRC (6 drawings checked, 4 simulated) · running it on a real robot is our future exploration |
+| **Output** | Robot CSV (11 columns per target) → simulated on a UR10e in the app, and on a KUKA Agilus in Grasshopper + PRC (6 drawings checked, 4 simulated) · running it on a real robot is our future exploration |
 | **Examples in the app** | 16 drawings for everyone who opens it, from the room and vase to setting-out, MEP, formliner and sgraffito sheets |
 
 ---
@@ -40,7 +40,7 @@ The same CSV also loads unchanged into Grasshopper and simulates on a KUKA arm i
 10. [Extra data: the DifferSketching experiment](#10-extra-data-the-differsketching-experiment)
 11. [Robot brush data: a real photo benchmark](#11-robot-brush-data-a-real-photo-benchmark)
 12. [From a photo to a robot file (command line)](#12-from-a-photo-to-a-robot-file-command-line)
-13. [The robot: why a UR5e, and how the file maps onto it](#13-the-robot-why-a-ur5e-and-how-the-file-maps-onto-it)
+13. [The robot: why a UR10e, and how the file maps onto it](#13-the-robot-why-a-ur10e-and-how-the-file-maps-onto-it)
 14. [Results](#14-results)
 15. [Impact on AEC and smart construction](#15-impact-on-aec-and-smart-construction)
 16. [The stroke library website](#16-the-stroke-library-website)
@@ -82,7 +82,7 @@ re:VIVE treats the problem as **learning from demonstration**:
 | Perceive | Trace the strokes of a drawing from a photo | Designed (ink mask → skeleton → trace) |
 | Decide | Which stroke next, and from which end | **Learned** from recordings (order model) |
 | Generate | Pressure, speed and tilt along every stroke | **Learned** from recordings (manner model) |
-| Act | A robot draws it | Robot CSV, simulated on a UR5e in the app |
+| Act | A robot draws it | Robot CSV, simulated on a UR10e in the app |
 | Check | Compare the result with the original | Designed metric ([`ai/compare_result.py`](stroke_capture/ai/compare_result.py)) and the app's Compare view |
 
 > The project started as a façade-restoration scenario ([`Docs/reVIVE_restoration_scenario_explained.pdf`](Docs/reVIVE_restoration_scenario_explained.pdf),
@@ -98,7 +98,7 @@ re:VIVE treats the problem as **learning from demonstration**:
  │ → tip x, y, depth,  │──────►│  stroke shape → pressure,   │      │    → strokes (photo_to_strokes)    │
  │   speed, tilt, 90 Hz│       │  speed, tilt per point      │─────►│    → order + direction (learned)   │
  │ strokes found       │       │ order model:                │      │ 02 hand simulation (manner)        │
- │ automatically       │──────►│  which stroke next, which end│────►│ 03 robot simulation (UR5e, checks) │
+ │ automatically       │──────►│  which stroke next, which end│────►│ 03 robot simulation (UR10e, checks) │
  │ + DifferSketching   │       │ pre-trained on 206,055      │      │ 04 compare + export robot CSV      │
  │   206,055 strokes   │       │ tablet strokes              │      │    → UR robot (future exploration) │
  └─────────────────────┘       └─────────────────────────────┘      └────────────────────────────────────┘
@@ -193,7 +193,7 @@ reads. Room and vase stay first and are offered on the New drawing page too.
 |---|---|
 | Tracking | HTC Vive tracker on a pen, SteamVR base stations, Windows PC with SteamVR running |
 | Drawing surface | Any flat board, calibrated by touching its corners with the pen |
-| Robot side | The web app simulates a UR5e from the exported CSV. Rhino 8 + Grasshopper read the same file with [`gh_csv_reader.py`](stroke_capture/robot_tests/20261213_kuka_prc/grasshopper/gh_csv_reader.py), and PRC simulates it on a KUKA Agilus (tested, [section 13](#13-the-robot-why-a-ur5e-and-how-the-file-maps-onto-it)) |
+| Robot side | The web app simulates a UR10e from the exported CSV. Rhino 8 + Grasshopper read the same file with [`gh_csv_reader.py`](stroke_capture/robot_tests/20261213_kuka_prc/grasshopper/gh_csv_reader.py), and PRC simulates it on a KUKA Agilus (tested, [section 13](#13-the-robot-why-a-ur10e-and-how-the-file-maps-onto-it)) |
 | Software | Python 3.10+; `openvr`, `numpy`, `matplotlib` for recording; `torch` for training |
 
 ```bash
@@ -515,7 +515,7 @@ python pipeline/export_robot.py sheet_B_model.json --name sheet_B --image sheet.
 
 The web app runs exactly this chain through its server (section 3). More on the pipeline: [`stroke_capture/pipeline/README.md`](stroke_capture/pipeline/README.md).
 
-## 13. The robot: why a UR5e, and how the file maps onto it
+## 13. The robot: why a UR10e, and how the file maps onto it
 
 **Why a Universal Robots arm**
 
@@ -523,25 +523,25 @@ The web app runs exactly this chain through its server (section 3). More on the 
 |---|---|
 | Works next to people | Collaborative arm: studio or site, no cage, after a risk assessment |
 | Takes plain text over the network | URScript sent from the app over Wi-Fi (port 30002): nothing to compile |
-| Specs fit drawing | UR5e: 850 mm reach · ±0.03 mm repeatability · ±360° and 180°/s per joint |
+| Specs fit drawing | UR10e: 1,300 mm reach · ±0.05 mm repeatability · ±360° per joint, 120°/s (base, shoulder) and 180°/s (elbow, wrists) |
 | Feels the pen | Force/torque sensor at the flange: force mode can hold the pen pressure |
 
-The usual route, Rhino → Grasshopper → KUKA|prc → KRL file → KUKA, becomes **app → CSV → URScript → UR5e**.
+The usual route, Rhino → Grasshopper → KUKA|prc → KRL file → KUKA, becomes **app → CSV → URScript → UR10e**.
 
 **Same quantities, same units as the pendant**
 
 | re:VIVE app | UR · pendant / URScript | KUKA · smartPAD / KRL |
 |---|---|---|
 | J1–J6 angles | Base, Shoulder, Elbow, Wrist 1–3 · ±360° | A1–A6 · limits per model |
-| speed vs limit | 180°/s per joint (UR5e) | per model, in machine data |
+| speed vs limit | 120–180°/s per joint (UR10e) | per model, in machine data |
 | pen tip X, Y · mm | TCP pose: mm on the pendant, m in URScript | X, Y, Z in mm |
 | pen tilt nx, ny, nz | rotation vector RX, RY, RZ | Euler angles A, B, C |
 | speed · mm/s | `movel` v = mm/s ÷ 1000 (m/s) | `$VEL.CP` in m/s |
 | one CSV line | one `movel(pose_trans(board, p[…]))` | one `LIN`, usually via KUKA|prc |
-| reach 0.85 m | UR5e: 850 mm | depends on model |
+| reach 1.3 m | UR10e: 1,300 mm | depends on model |
 
-**In simulation.** A UR5e in Blender ([`Bo/blender/robot_cell.py`](Bo/blender/robot_cell.py)) runs the room file:
-5,063 targets, all in reach, 7.55 m of line. The app's checks flag 1,266 places where a joint would move faster than
+**In simulation.** A UR10e in Blender ([`Bo/blender/robot_cell.py`](Bo/blender/robot_cell.py)) runs the room file:
+5,063 targets, all in reach, 7.55 m of line. The app's checks flag 1,042 places where a joint would move faster than
 its limit, mostly where the predicted tilt changes 1–3° between targets a few milliseconds apart. A real UR would
 slow down there. These checks are what we look at before a real robot runs a file.
 
@@ -694,7 +694,7 @@ From `Bo/app` (the web app):
 | Limit | What we do next |
 |---|---|
 | Nothing has been drawn by a real robot yet; every score comes from simulation and tracing | Run a CSV on a UR arm (URSim first, then a dry run), photograph it, score it with `ai/compare_result.py` |
-| Joint-speed warnings in the robot simulation (1,266 on the room) where the predicted tilt changes fast | Smooth the tilt along each stroke before export, or let the UR slow down and report the real time |
+| Joint-speed warnings in the robot simulation (1,042 on the room) where the predicted tilt changes fast | Smooth the tilt along each stroke before export, or let the UR slow down and report the real time |
 | A tool pointing straight down is a KUKA wrist singularity: 8 critical issues on Nested Figures 04 in PRC | Keep the exported tool at least 10–15° from vertical (15° gave 0 issues) |
 | Long programs (Room 487 s, Parametric panel 1,826 s) run the KUKA wrist axes A4/A6 out of range in PRC | Split the file, reset A6 with a joint move during pen-up travel, or turn the board; re-run PRC |
 | The learned tilt has not been tested in PRC; every KUKA run used a fixed 15° tilt | Re-run Room in PRC with the CSV's own tilt, smoothed |
@@ -713,7 +713,7 @@ From `Bo/app` (the web app):
 | [`Bo/app/`](Bo/app/) | The re:VIVE web app (React, TypeScript, Vite, three.js) and its example drawings in `public/samples/` |
 | [`Bo/server/`](Bo/server/) | Pipeline server (FastAPI) and `scripts/make_samples.py` |
 | [`Bo/samples_src/`](Bo/samples_src/) | Source images and settings of the app's example drawings |
-| [`Bo/blender/`](Bo/blender/) · [`Bo/pitch/`](Bo/pitch/) | UR5e robot cell render · pitch source and figures |
+| [`Bo/blender/`](Bo/blender/) · [`Bo/pitch/`](Bo/pitch/) | UR10e robot cell render · pitch source and figures |
 | [`stroke_capture/`](stroke_capture/) | Recording, stroke detection, database, stroke library website, model training ([README](stroke_capture/README.md)) |
 | [`stroke_capture/pipeline/`](stroke_capture/pipeline/) | Photo → strokes → model → robot CSV ([README](stroke_capture/pipeline/README.md)) |
 | [`stroke_capture/ai/`](stroke_capture/ai/) | Order model, drawing sheets, element library, result check ([README](stroke_capture/ai/README.md)) |

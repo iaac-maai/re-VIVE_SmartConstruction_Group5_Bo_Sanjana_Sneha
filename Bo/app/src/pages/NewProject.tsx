@@ -8,6 +8,7 @@ import { newId, saveProject, type Project } from "../lib/projects";
 import { parseRobotCsv, type ParseIssue } from "../lib/robotCsv";
 import { SAMPLES, sampleProject, toDataUrl, type SampleId } from "../lib/sample";
 import { DEFAULT_CELL } from "../lib/ur/plan";
+import { DEFAULT_ROBOT } from "../lib/ur/models";
 
 const SHEETS = { A4: [210, 297], A3: [297, 420], custom: null } as const;
 type Sheet = keyof typeof SHEETS;
@@ -76,7 +77,7 @@ export default function NewProject() {
       owner: user!.email,
       name: name.trim() || `Drawing ${new Date().toLocaleDateString()}`,
       createdAt: new Date().toISOString(),
-      robot: "UR5e",
+      robot: DEFAULT_ROBOT,
       cell: DEFAULT_CELL,
       seen: { upload: true },
       ...partial,

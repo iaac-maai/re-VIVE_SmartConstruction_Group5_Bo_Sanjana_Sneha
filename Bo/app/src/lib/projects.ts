@@ -1,6 +1,6 @@
 import { del, get, keys, set } from "idb-keyval";
-import type { URModel } from "./ur/models";
-import type { Cell } from "./ur/plan";
+import { DEFAULT_ROBOT, type URModel } from "./ur/models";
+import { DEFAULT_CELL, UR5E_CELL, type Cell } from "./ur/plan";
 
 /**
  * A project = one drawing taken through the app. Stored in this browser (IndexedDB) for now;
@@ -50,8 +50,20 @@ export async function saveProject(p: Project): Promise<void> {
   await set(PREFIX + p.id, p);
 }
 
+/**
+ * Drawings saved when the app defaulted to a UR5e, still on that robot and its board place,
+ * open on the lab's UR10e. A robot or board the user chose stays as it is.
+ */
+export function upgrade(p: Project): Project {
+  const [x, y, z] = p.cell.boardOrigin;
+  const oldDefault = x === UR5E_CELL.boardOrigin[0] && y === UR5E_CELL.boardOrigin[1] && z === UR5E_CELL.boardOrigin[2] && p.cell.boardYaw === 0;
+  if (p.robot !== "UR5e" || !oldDefault) return p;
+  return { ...p, robot: DEFAULT_ROBOT, cell: { ...DEFAULT_CELL, toolLength: p.cell.toolLength } };
+}
+
 export async function getProject(id: string): Promise<Project | undefined> {
-  return get<Project>(PREFIX + id);
+  const p = await get<Project>(PREFIX + id);
+  return p && upgrade(p);
 }
 
 export async function listProjects(owner: string): Promise<Project[]> {
@@ -59,6 +71,7 @@ export async function listProjects(owner: string): Promise<Project[]> {
   const all = await Promise.all(ids.map((k) => get<Project>(k)));
   return all
     .filter((p): p is Project => !!p && p.owner === owner)
+    .map(upgrade)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 

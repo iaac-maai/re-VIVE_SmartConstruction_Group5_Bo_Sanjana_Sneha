@@ -1,14 +1,15 @@
 """
 re:VIVE robot cell, rendered in Blender (headless).
 
-A UR5e built from the same Denavit-Hartenberg parameters the web app uses, a blue marker on its
+A UR10e (the arm in the lab; --robot UR5e for the smaller one) built from the same Denavit-Hartenberg
+parameters the web app uses, a blue marker on its
 flange, and the room example drawing (app/public/samples/room, model file). The arm follows the
 robot CSV row by row: joints from a numerical inverse kinematics on the same flange targets as
-Bo/app/src/lib/ur/plan.ts (board at 300, -100 mm, pen 150 mm), times from the same rule as
+Bo/app/src/lib/ur/plan.ts (UR10e: board at 500, -200 mm; UR5e: 300, -100 mm; pen 150 mm), times from the same rule as
 Bo/app/src/lib/timeline.ts. The ink grows along each stroke as the pen passes.
 
 Run:
-  /Applications/Blender.app/Contents/MacOS/Blender -b -P Bo/blender/robot_cell.py -- [--preview] [--csv FILE] [--seconds 24] [--check]
+  /Applications/Blender.app/Contents/MacOS/Blender -b -P Bo/blender/robot_cell.py -- [--preview] [--csv FILE] [--seconds 24] [--check] [--robot UR10e|UR5e]
 
 The video is sped up to fit about --seconds (the room takes 446 s of robot time); the speed-up is
 printed and burnt into nothing, so say it wherever the video is shown.
@@ -49,12 +50,19 @@ NEON = (0xDF / 255, 0xFF / 255, 0x3C / 255)
 GRAPHITE = (0x1C / 255, 0x1C / 255, 0x22 / 255)
 ALU = (0.86, 0.87, 0.9)
 
-# --- UR5e, standard DH (Universal Robots) ----------------------------------------------------
-D = [0.1625, 0, 0, 0.1333, 0.0997, 0.0996]
-A = [0, -0.425, -0.3922, 0, 0, 0]
+# --- the arm, standard DH (Universal Robots), same numbers as Bo/app/src/lib/ur/models.ts -----
+# SH, EL: offsets of the upper arm and forearm along the shared joint 2/3/4 axis (for the shapes).
+# R: how much thicker the housings are than the UR5e's.
+ROBOTS = {
+    "UR10e": dict(D=[0.1807, 0, 0, 0.17415, 0.11985, 0.11655], A=[0, -0.6127, -0.57155, 0, 0, 0], SH=0.176, EL=0.039, R=1.3, BOARD=[0.5, -0.2, 0.0]),
+    "UR5e": dict(D=[0.1625, 0, 0, 0.1333, 0.0997, 0.0996], A=[0, -0.425, -0.3922, 0, 0, 0], SH=0.138, EL=0.007, R=1.0, BOARD=[0.3, -0.1, 0.0]),
+}
+ROBOT = arg("--robot", "UR10e")
+_R = ROBOTS[ROBOT]
+D, A, RS = _R["D"], _R["A"], _R["R"]
 ALPHA = [math.pi / 2, 0, 0, math.pi / 2, -math.pi / 2, 0]
 HOME = np.array([math.pi, -math.pi / 2, math.pi / 2, -math.pi / 2, -math.pi / 2, 0.0])
-BOARD = np.array([0.3, -0.1, 0.0])
+BOARD = np.array(_R["BOARD"])
 TOOL = 0.15
 FPS = 24
 
@@ -150,7 +158,7 @@ for r in rows:
     q, e = ik(target(r), q)
     worst = max(worst, e)
     joints.append(q.copy())
-print(f"rows {len(rows)}  duration {duration:.2f} s  speed-up {SPEEDUP:.1f}x  frames {last_frame}  worst IK error {worst:.2e}")
+print(f"{ROBOT}  rows {len(rows)}  duration {duration:.2f} s  speed-up {SPEEDUP:.1f}x  frames {last_frame}  worst IK error {worst:.2e}")
 
 # --- scene ----------------------------------------------------------------------------------
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -183,7 +191,9 @@ M_WHITE = mat("marker body", (0.96, 0.96, 0.97), 0.3)
 M_NEON = mat("neon", NEON, 0.4, emit=0.4)
 
 
-def cylinder(name, r, h, m, parent=None, verts=48):
+def cylinder(name, r, h, m, parent=None, verts=48, scale=True):
+    if scale:  # arm housings get thicker with the arm; the marker does not
+        r = r * RS
     bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=h, vertices=verts)
     o = bpy.context.object
     o.name = name
@@ -220,7 +230,7 @@ b.location = (0, 0, 0.045)
 cylinder("base ring", 0.077, 0.012, M_CAP, links[0]).location = (0, 0, 0.09)
 
 # Shoulder: housing along z1 (horizontal), at frame 1 origin, spanning offset 0 .. 0.138
-SH, EL = 0.138, 0.007  # upper arm and forearm offsets along the shared joint 2/3/4 axis
+SH, EL = _R["SH"], _R["EL"]  # upper arm and forearm offsets along the shared joint 2/3/4 axis
 h = cylinder("shoulder", 0.062, 0.15, M_ALU, links[1])
 along(h, (0, 0, -0.02), (0, 0, SH + 0.05))
 cylinder("shoulder cap", 0.063, 0.012, M_CAP, links[1]).location = (0, 0, SH + 0.06)
@@ -251,11 +261,11 @@ along(w3, (0, 0, -0.01), (0, 0, D[5] - 0.005))
 cylinder("flange", 0.032, 0.01, M_DARK, links[6]).location = (0, 0, 0.0)
 
 # Marker on the flange: holder, white body, cobalt grip and tip, along flange z, tip at TOOL.
-holder = cylinder("holder", 0.022, 0.04, M_DARK, links[6])
+holder = cylinder("holder", 0.022, 0.04, M_DARK, links[6], scale=False)
 holder.location = (0, 0, 0.02)
-body = cylinder("marker body", 0.0095, 0.09, M_WHITE, links[6])
+body = cylinder("marker body", 0.0095, 0.09, M_WHITE, links[6], scale=False)
 body.location = (0, 0, 0.04 + 0.045)
-band = cylinder("marker band", 0.0098, 0.012, M_CAP, links[6])
+band = cylinder("marker band", 0.0098, 0.012, M_CAP, links[6], scale=False)
 band.location = (0, 0, 0.12)
 bpy.ops.mesh.primitive_cone_add(radius1=0.0095, radius2=0.0025, depth=0.02, vertices=32)
 cone = bpy.context.object
@@ -369,13 +379,14 @@ wall.data.materials.append(mat("backdrop", COBALT, 0.9))
 
 # Camera on a slow orbit around the cell.
 pivot = empty("camera pivot")
-pivot.location = (0.22, -0.05, 0.22)
+CS = 1.0 if ROBOT == "UR5e" else 1.35  # camera distance for the bigger arm
+pivot.location = (0.22, -0.05, 0.22) if ROBOT == "UR5e" else (0.34, -0.1, 0.36)
 cam_data = bpy.data.cameras.new("camera")
 cam_data.lens = 33
 cam = bpy.data.objects.new("camera", cam_data)
 scene.collection.objects.link(cam)
 cam.parent = pivot
-cam.location = (1.02, -1.1, 0.62)
+cam.location = (1.02 * CS, -1.1 * CS, 0.62 * CS)
 cam.rotation_euler = (Vector((0, 0, -0.02)) - cam.location).to_track_quat("-Z", "Y").to_euler()
 scene.camera = cam
 pivot.rotation_euler = (0, 0, math.radians(-14))
