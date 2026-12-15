@@ -17,7 +17,8 @@ export default function Login() {
   const { user, signIn, kind, signUp, sendReset } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? "/dashboard";
+  // after logging in: back where you were going (e.g. the upload page), otherwise the landing page
+  const from = (location.state as { from?: string } | null)?.from ?? "/";
   const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

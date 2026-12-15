@@ -21,7 +21,7 @@ export default function ResetPassword() {
     setBusy(true);
     try {
       await setPassword(password);
-      navigate("/dashboard", { replace: true });
+      navigate("/", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save the password. Try again.");
     } finally {
