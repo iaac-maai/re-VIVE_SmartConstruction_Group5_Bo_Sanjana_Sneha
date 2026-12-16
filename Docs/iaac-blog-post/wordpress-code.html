@@ -1,0 +1,277 @@
+<!-- wp:paragraph -->
+<p>Almost anyone can draw a line. Very few people can make a robot draw it. re:VIVE is our Smart Construction Studio project: you take a photo of a drawing, and an app turns it into a file a robot arm can follow. The person drawing never writes a line of code.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p><strong>Can a photo of a drawing become a program a robot can run, without writing code?</strong></p>
+<!-- /wp:paragraph -->
+
+<!-- wp:video -->
+<figure class="wp-block-video"><video controls src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-02-demo-59s.mp4" playsinline></video><figcaption class="wp-element-caption">The whole app in 59 seconds, on one sketch: upload, hand simulation, robot simulation, review, export. The robot is simulated.</figcaption></figure>
+<!-- /wp:video -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">One sketch, 5,586 rows</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>To draw the sketch below, a robot needs 5,586 rows of numbers. Every row is one target: a position, the direction of the pen, and a speed. Today a specialist prepares that, robot by robot and brand by brand.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:image {"sizeSlug":"full"} -->
+<figure class="wp-block-image size-full"><img src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-03-sketch-and-program.png" alt="A blue line sketch of a pavilion beside rows of robot coordinates"/><figcaption class="wp-element-caption">Left: a sketch of a pavilion. Right: the first rows of the robot file our app wrote from it.</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:paragraph -->
+<p>Three things stand between the drawing and the robot:</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><strong>Language.</strong> Every robot brand has its own. The same 100 mm line is written differently for a KUKA, an ABB and a Universal Robots arm.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li><strong>Cost.</strong> Programming is more than 30% of the cost of a robot system (VDE, Wandelbots), and people who can do it are rare on a building site.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li><strong>Workflow.</strong> A sketch is redrawn in CAD, scripted in Grasshopper, passed through a robot plug-in and turned into brand code. Only the geometry survives. How the line was drawn is lost.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:image {"sizeSlug":"full"} -->
+<figure class="wp-block-image size-full"><img src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-04-one-line-three-languages.png" alt="The same 100 mm line in KUKA KRL, ABB RAPID and Universal Robots URScript"/><figcaption class="wp-element-caption">One pen move, written for three robot brands. Simplified syntax, for illustration.</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">Others do half the chain</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>Painting robots such as FRIDA turn an image into lines, and layout robots such as the Dusty FieldPrinter print lines on a slab. The line arrives, but not the hand. Wandelbots TracePen and ETH’s Interactive Robotic Plastering do carry a person’s movement, but someone has to show it again for every job. The closest work we found, Berio et al. (2025), draws human-like strokes from an image using a motion model. We wanted to learn that movement from recorded hands.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:image {"sizeSlug":"full"} -->
+<figure class="wp-block-image size-full"><img src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-05-half-the-chain.png" alt="Diagram comparing three chains from drawing or person to robot"/><figcaption class="wp-element-caption">Where re:VIVE sits: from a photo, through a learned human manner, to a robot.</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">We recorded our own hands first</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>We put a VIVE Tracker 3.0, a motion sensor from virtual reality, on top of a normal marker. Base stations follow it, and we store the position and angle of the pen about 90 times a second. Nobody presses a button: a stroke starts when the tip touches the board and ends when it lifts.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:image {"sizeSlug":"full"} -->
+<figure class="wp-block-image size-full"><img src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-06-tracked-pen.jpg" alt="A hand drawing dense black loops on a board with a tracked marker"/><figcaption class="wp-element-caption">The recording pen: an ordinary marker with a VIVE tracker on top.</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:video -->
+<figure class="wp-block-video"><video autoplay controls loop muted src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-07-recording-session.mp4" playsinline></video><figcaption class="wp-element-caption">A recording session. The terminal on the laptop logs each stroke as it is drawn.</figcaption></figure>
+<!-- /wp:video -->
+
+<!-- wp:paragraph -->
+<p>We drew circles, waves, stars, cubes, spirals, hatching and cornice curls. After cleaning, that gave us 1,837 usable strokes from 31 sessions: 350 metres of line. Most are ours, and a few sessions were drawn by others.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:image {"sizeSlug":"full"} -->
+<figure class="wp-block-image size-full"><img src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-09-sessions.gif" alt="Animation of recorded drawing sessions appearing as white lines on blue"/><figcaption class="wp-element-caption">The recorded sessions, one tile each, replayed from the tracker data.</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">A line is more than a shape</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>A hand speeds up, slows down, presses and tilts. A path on its own forgets all of that. We call it the <em>manner</em> of the line, and it is what we wanted the robot file to keep.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:image {"sizeSlug":"full"} -->
+<figure class="wp-block-image size-full"><img src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-08-hand-and-constant-speed.gif" alt="Two replays of the same curled line, one with changing speed and width, one constant"/><figcaption class="wp-element-caption">One recorded stroke, replayed twice in the same time. Left: the hand’s own speed, with line width drawn from the recorded pen depth. Right: the same path at one constant speed.</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">Learn once, use on any drawing</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>A photo shows where the ink is. It does not show which stroke came first, where the pen started, or how fast it moved. The app works that out in three steps:</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><strong>Trace.</strong> Find the ink and follow it into strokes. This is image processing, not AI.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li><strong>Order.</strong> A small learned model picks the next stroke and the end it starts from.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li><strong>Manner.</strong> A second model, a BiLSTM, reads each line forwards and backwards and predicts speed, pressure and tilt along it. It needs both directions because a hand slows down before a curve, not after it.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:image {"sizeSlug":"full"} -->
+<figure class="wp-block-image size-full"><img src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-10-pipeline.png" alt="Pipeline diagram: record, clean, train, test; then photo, trace, order, manner, robot file"/><figcaption class="wp-element-caption">The system. Neon: learned from recordings. Outlined: designed by us.</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">One photo through the app</h2>
+<!-- /wp:heading -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">Upload</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>You drop in a photo and choose the sheet size. The app finds 199 strokes in this sketch.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:video -->
+<figure class="wp-block-video"><video autoplay controls loop muted src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-11-upload-and-trace.mp4" playsinline></video><figcaption class="wp-element-caption">Upload and trace: from photo to strokes.</figcaption></figure>
+<!-- /wp:video -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">The hand draws it</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>A marker redraws the sketch in the predicted order, with speed, pressure and tilt shown live. This is a prediction of how a person could have drawn it, not a recording of how this sketch was made.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:video -->
+<figure class="wp-block-video"><video autoplay controls loop muted src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-12-hand-simulation.mp4" playsinline></video><figcaption class="wp-element-caption">Hand simulation. Part of the playback is sped up.</figcaption></figure>
+<!-- /wp:video -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">The robot redraws it</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>A simulated UR10e follows the same strokes. At every target the app checks reach, wrist position, arm flips and joint speed, and marks problems on the timeline in red.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:video -->
+<figure class="wp-block-video"><video autoplay controls loop muted src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-13-robot-simulation.mp4" playsinline></video><figcaption class="wp-element-caption">Robot simulation, with the six joints checked against their limits. Part of the playback is sped up.</figcaption></figure>
+<!-- /wp:video -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">Review and export</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>The app lays the robot’s line over the original ink. For this sketch the line covers 100% of the ink, rounded, and sits 0.18 mm from it on average. It also reports 410 warnings where a joint would have to move faster than it can. The export is one CSV file with 2,937 targets. By default it is a dry run, lifted 30 mm above the paper.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:video -->
+<figure class="wp-block-video"><video autoplay controls loop muted src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-14-review-and-export.mp4" playsinline></video><figcaption class="wp-element-caption">Review and export. The comparison measures the tracing, not a physical drawing.</figcaption></figure>
+<!-- /wp:video -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">The same kind of file on a KUKA</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>To see whether the files work outside our own app, we took the one for another drawing, a room, into Rhino and Grasshopper and simulated it on a KUKA KR6 R1100. The simulation checked 8,898 positions over 487 seconds and found no collisions. It also showed two wrist axes, A4 and A6, turning past their limits. We have to fix that before a real run.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:video -->
+<figure class="wp-block-video"><video autoplay controls loop muted src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-15-kuka-simulation.mp4" playsinline></video><figcaption class="wp-element-caption">The room drawing on a KUKA KR6 R1100, simulated in Rhino and Grasshopper. Blue: drawing. Green: pen-up moves.</figcaption></figure>
+<!-- /wp:video -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">What held, and what did not</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>We tested every learned part against a simple rule, on recordings it had never seen. Speed wins: an average error of 81 mm/s against 90 to 92 for rules without AI. On whole strokes the order model also finds the right starting end 64% of the time, where a top-left rule gets 39%.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:image {"sizeSlug":"full"} -->
+<figure class="wp-block-image size-full"><img src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-16-results.png" alt="Bar charts: speed error 81 versus 90 to 92 mm/s; right starting end 64 versus 39 percent on whole strokes and 50 versus 47 percent on photo pieces"/><figcaption class="wp-element-caption">Results on held-out recordings.</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:paragraph -->
+<p>Some things did not work, and they taught us more:</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><strong>Pressure and tilt are not solved.</strong> The model does not beat the average stroke yet. The noise in our board height, 2 to 5 mm, is as large as the signal.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li><strong>Photos hide direction.</strong> Tracing cuts strokes into pieces, and on those pieces the starting end is a coin flip.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li><strong>More data was not always better.</strong> Adding 206,055 public tablet strokes made the order model worse, from 64% to 47%.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li><strong>Simulated strokes taught it nothing new.</strong> It learned back the rules we had written, so we went back to recording real hands.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:paragraph -->
+<p>And the most important limit: <strong>no robot has drawn with re:VIVE on paper yet.</strong> Everything here is recorded data or simulation.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">Where the line is the product</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>For setting-out, a clean line is enough. The manner matters where the line itself is what you see: sgraffito, incised plaster, engraved panels, feature walls. And a lot of building already happens through drawing. Someone sketches a change on a printed plan, and today a layout robot needs that change modelled in CAD first.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:image {"sizeSlug":"full"} -->
+<figure class="wp-block-image size-full"><img src="https://blog-media.iaac.net/wp-content/uploads/2026/12/revive-17-where-the-line-is-the-product.png" alt="Six line drawings: anchor points, wall routes, site graphics, engraved panel, formliner, sgraffito"/><figcaption class="wp-element-caption">Example sheets we ran through the app. Drawn for demonstration, not for construction.</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">What comes next</h2>
+<!-- /wp:heading -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>Fix the wrist turn, then run the file 30 mm above the board on a real robot.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li>Draw on paper with a spring-loaded pen, so a small height error changes the pressure instead of scratching the sheet.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li>Photograph the result and score it against the original.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li>Record more people, with a better calibrated board, and retrain on all 1,837 strokes. The results above come from 1,075.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:paragraph -->
+<p>For sixty years, telling a robot what to do has meant learning its language. If a drawing can be a program, everyone who draws can program a robot. The pen is back.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">Try it</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>App: <a href="https://revive-f25i.onrender.com">revive-f25i.onrender.com</a><br>Code and data: <a href="https://github.com/iaac-maai/re-VIVE_SmartConstruction_Group5_Bo_Sanjana_Sneha">github.com/iaac-maai/re-VIVE_SmartConstruction_Group5_Bo_Sanjana_Sneha</a></p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">Credits</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>Team: Bo De Roeck, Sanjana Kiran, Sneha Sachin Shenoy<br>Faculty: [add names before publishing]<br>Course: Smart Construction Studio 2026/27<br>Programme: Master in AI for Architecture and the Built Environment 01, IAAC</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">References</h2>
+<!-- /wp:heading -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>Berio, D. et al. (2025). Image-driven robot drawing with rapid lognormal movements. arXiv:2507.03166.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li>Ha, D. and Eck, D. (2018). A Neural Representation of Sketch Drawings. ICLR.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li>Lacquaniti, F., Terzuolo, C. and Viviani, P. (1983). The law relating the kinematic and figural aspects of drawing movements. Acta Psychologica, 54.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li>Mitterberger, D. et al. (2022). Interactive Robotic Plastering. CHI.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li>Ravichandar, H. et al. (2020). Recent Advances in Robot Learning from Demonstration. Annual Review of Control, Robotics, and Autonomous Systems.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li>Schaldenbrand, P., McCann, J. and Oh, J. (2023). FRIDA. ICRA.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li>Xiao, C. et al. (2022). DifferSketching: How Differently Do People Sketch 3D Objects? ACM TOG (SIGGRAPH Asia).</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
